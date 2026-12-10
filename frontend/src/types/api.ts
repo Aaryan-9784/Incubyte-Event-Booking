@@ -11,9 +11,24 @@ export interface ApiErrorDetail {
 
 export interface ApiErrorResponse {
   success: false;
+  message?: string;
   error: {
     code: string;
     message: string;
     details?: ApiErrorDetail[];
   };
+}
+
+export interface PaginationMeta {
+  page: number;
+  limit: number;
+  totalItems: number;
+  totalPages: number;
+  hasNextPage: boolean;
+  hasPreviousPage: boolean;
+}
+
+export interface PaginatedResult<T> {
+  items: T[];
+  pagination: PaginationMeta;
 }
