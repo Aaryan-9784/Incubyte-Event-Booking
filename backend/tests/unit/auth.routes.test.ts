@@ -1,0 +1,285 @@
+import express from 'express';
+import request from 'supertest';
+import { createApp } from '../../src/app';
+import { AuthController } from '../../src/controllers/auth.controller';
+import { createAuthMiddleware } from '../../src/middleware/auth.middleware';
+import { errorHandler } from '../../src/middleware/errorHandler';
+import { AuthService } from '../../src/services/auth.service';
+import { AuthResult, SafeUser } from '../../src/types/auth.types';
+import { JwtTokenService } from '../../src/utils/jwt';
+import { BcryptPasswordHasher } from '../../src/utils/password';
+import { ADMIN_USER_FIXTURE, VALID_USER_INPUT } from '../fixtures/auth.fixtures';
+import { asErrorBody, asSuccessBody } from '../helpers/httpTypes';
+import { InMemoryUserRepository } from '../helpers/inMemoryUserRepository';
+
+const TEST_JWT_SECRET = 'unit-test-jwt-secret-key-at-least-32-characters';
+
+describe('Authentication & Authorization HTTP Endpoints', () => {
+  let userRepository: InMemoryUserRepository;
+  let passwordHasher: BcryptPasswordHasher;
+  let tokenService: JwtTokenService;
+  let app: express.Express;
+
+  beforeEach(async () => {
+    userRepository = new InMemoryUserRepository();
+    passwordHasher = new BcryptPasswordHasher(4);
+    tokenService = new JwtTokenService(TEST_JWT_SECRET, '1h');
+    const authService = new AuthService(userRepository, passwordHasher, tokenService);
+    const authController = new AuthController(authService);
+    const authMiddleware = createAuthMiddleware({ tokenService, userRepository });
+
+    const adminHash = await passwordHasher.hash(ADMIN_USER_FIXTURE.password);
+    userRepository.seed({
+      id: ADMIN_USER_FIXTURE.id,
+      name: ADMIN_USER_FIXTURE.name,
+      email: ADMIN_USER_FIXTURE.email,
+      passwordHash: adminHash,
+      role: 'ADMIN',
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    });
+
+    app = createApp({
+      authController,
+      authMiddleware,
+      configureExtraRoutes: (expressApp) => {
+        // Test-only protected route verifying RBAC guard behavior for event creation
+        expressApp.post(
+          '/api/test-protected/events',
+          authMiddleware.authenticate,
+          authMiddleware.authorizeRoles('ADMIN'),
+          (_req, res) => {
+            res.status(201).json({ success: true, data: { created: true } });
+          },
+        );
+      },
+    });
+  });
+
+  describe('POST /api/auth/register', () => {
+    it('succeeds with valid registration data and returns 201 without passwordHash', async () => {
+      const response = await request(app).post('/api/auth/register').send(VALID_USER_INPUT);
+      const body = asSuccessBody<AuthResult>(response);
+
+      expect(response.status).toBe(201);
+      expect(body.success).toBe(true);
+      expect(body.data.user.email).toBe('aryan.patel@example.com');
+      expect(body.data.user.role).toBe('USER');
+      expect('passwordHash' in body.data.user).toBe(false);
+      expect(body.data.accessToken).toEqual(expect.any(String));
+    });
+
+    it('rejects duplicate email with 409 Conflict', async () => {
+      await request(app).post('/api/auth/register').send(VALID_USER_INPUT);
+      const duplicateResponse = await request(app)
+        .post('/api/auth/register')
+        .send(VALID_USER_INPUT);
+      const body = asErrorBody(duplicateResponse);
+
+      expect(duplicateResponse.status).toBe(409);
+      expect(body.success).toBe(false);
+      expect(body.error.code).toBe('EMAIL_ALREADY_EXISTS');
+    });
+
+    it('rejects invalid email with 400 Validation Error', async () => {
+      const response = await request(app).post('/api/auth/register').send({
+        name: 'Aryan Patel',
+        email: 'not-an-email',
+        password: 'StrongPassword123!',
+      });
+      const body = asErrorBody(response);
+
+      expect(response.status).toBe(400);
+      expect(body.success).toBe(false);
+      expect(body.error.code).toBe('VALIDATION_ERROR');
+    });
+
+    it('rejects missing required fields with 400 Validation Error', async () => {
+      const response = await request(app).post('/api/auth/register').send({
+        email: 'onlyemail@example.com',
+      });
+      const body = asErrorBody(response);
+
+      expect(response.status).toBe(400);
+      expect(body.success).toBe(false);
+      expect(body.error.code).toBe('VALIDATION_ERROR');
+    });
+
+    it('rejects public registration attempts to set ADMIN role', async () => {
+      const response = await request(app)
+        .post('/api/auth/register')
+        .send({
+          ...VALID_USER_INPUT,
+          role: 'ADMIN',
+        });
+      const body = asErrorBody(response);
+
+      expect(response.status).toBe(400);
+      expect(body.success).toBe(false);
+      expect(body.error.code).toBe('VALIDATION_ERROR');
+    });
+  });
+
+  describe('POST /api/auth/login', () => {
+    beforeEach(async () => {
+      await request(app).post('/api/auth/register').send(VALID_USER_INPUT);
+    });
+
+    it('returns 200 and access token for valid credentials', async () => {
+      const response = await request(app).post('/api/auth/login').send({
+        email: VALID_USER_INPUT.email,
+        password: VALID_USER_INPUT.password,
+      });
+      const body = asSuccessBody<AuthResult>(response);
+
+      expect(response.status).toBe(200);
+      expect(body.success).toBe(true);
+      expect(body.data.accessToken).toEqual(expect.any(String));
+      expect('passwordHash' in body.data.user).toBe(false);
+    });
+
+    it('rejects invalid password with 401 Unauthorized', async () => {
+      const response = await request(app).post('/api/auth/login').send({
+        email: VALID_USER_INPUT.email,
+        password: 'WrongPassword123!',
+      });
+      const body = asErrorBody(response);
+
+      expect(response.status).toBe(401);
+      expect(body.success).toBe(false);
+      expect(body.error.code).toBe('INVALID_CREDENTIALS');
+    });
+
+    it('rejects unknown email with 401 Unauthorized', async () => {
+      const response = await request(app).post('/api/auth/login').send({
+        email: 'nobody@example.com',
+        password: VALID_USER_INPUT.password,
+      });
+      const body = asErrorBody(response);
+
+      expect(response.status).toBe(401);
+      expect(body.success).toBe(false);
+    });
+
+    it('rejects missing credentials with 400 Validation Error', async () => {
+      const response = await request(app).post('/api/auth/login').send({});
+      const body = asErrorBody(response);
+
+      expect(response.status).toBe(400);
+      expect(body.error.code).toBe('VALIDATION_ERROR');
+    });
+  });
+
+  describe('GET /api/auth/me (Authentication)', () => {
+    it('rejects requests without an Authorization header with 401', async () => {
+      const response = await request(app).get('/api/auth/me');
+      const body = asErrorBody(response);
+
+      expect(response.status).toBe(401);
+      expect(body.success).toBe(false);
+    });
+
+    it('rejects requests with an invalid token with 401', async () => {
+      const response = await request(app)
+        .get('/api/auth/me')
+        .set('Authorization', 'Bearer invalid.jwt.token');
+      const body = asErrorBody(response);
+
+      expect(response.status).toBe(401);
+      expect(body.error.code).toBe('INVALID_TOKEN');
+    });
+
+    it('rejects requests with an expired token with 401', async () => {
+      const expiredTokenService = new JwtTokenService(TEST_JWT_SECRET, '-5s');
+      const expiredToken = expiredTokenService.signAccessToken({
+        sub: ADMIN_USER_FIXTURE.id,
+        email: ADMIN_USER_FIXTURE.email,
+        role: 'ADMIN',
+      });
+
+      const response = await request(app)
+        .get('/api/auth/me')
+        .set('Authorization', `Bearer ${expiredToken}`);
+      const body = asErrorBody(response);
+
+      expect(response.status).toBe(401);
+      expect(body.error.code).toBe('TOKEN_EXPIRED');
+    });
+
+    it('identifies the authenticated user when given a valid token', async () => {
+      const registerRes = await request(app).post('/api/auth/register').send(VALID_USER_INPUT);
+      const token = asSuccessBody<AuthResult>(registerRes).data.accessToken;
+
+      const meRes = await request(app).get('/api/auth/me').set('Authorization', `Bearer ${token}`);
+      const meBody = asSuccessBody<{ user: SafeUser }>(meRes);
+
+      expect(meRes.status).toBe(200);
+      expect(meBody.success).toBe(true);
+      expect(meBody.data.user.email).toBe('aryan.patel@example.com');
+      expect(meBody.data.user.role).toBe('USER');
+      expect('passwordHash' in meBody.data.user).toBe(false);
+    });
+  });
+
+  describe('Role-Based Authorization (USER vs ADMIN)', () => {
+    it('rejects unauthenticated requests to protected endpoints with 401', async () => {
+      const response = await request(app).post('/api/test-protected/events').send({});
+      expect(response.status).toBe(401);
+    });
+
+    it('rejects USER role from ADMIN-only endpoints with 403 Forbidden', async () => {
+      const registerRes = await request(app).post('/api/auth/register').send(VALID_USER_INPUT);
+      const userToken = asSuccessBody<AuthResult>(registerRes).data.accessToken;
+
+      const response = await request(app)
+        .post('/api/test-protected/events')
+        .set('Authorization', `Bearer ${userToken}`)
+        .send({});
+      const body = asErrorBody(response);
+
+      expect(response.status).toBe(403);
+      expect(body.success).toBe(false);
+      expect(body.error.code).toBe('FORBIDDEN');
+    });
+
+    it('allows ADMIN role to access ADMIN-only endpoints', async () => {
+      const loginRes = await request(app).post('/api/auth/login').send({
+        email: ADMIN_USER_FIXTURE.email,
+        password: ADMIN_USER_FIXTURE.password,
+      });
+      const adminToken = asSuccessBody<AuthResult>(loginRes).data.accessToken;
+
+      const response = await request(app)
+        .post('/api/test-protected/events')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({});
+      const body = asSuccessBody<{ created: boolean }>(response);
+
+      expect(response.status).toBe(201);
+      expect(body.success).toBe(true);
+    });
+  });
+
+  describe('Health & Error Handler Baseline', () => {
+    it('returns 200 OK for GET /api/health', async () => {
+      const response = await request(app).get('/api/health');
+      const body = asSuccessBody<{ status: string }>(response);
+
+      expect(response.status).toBe(200);
+      expect(body.success).toBe(true);
+      expect(body.data.status).toBe('ok');
+    });
+
+    it('returns 404 for unknown routes', async () => {
+      const response = await request(app).get('/api/non-existent');
+      const body = asErrorBody(response);
+
+      expect(response.status).toBe(404);
+      expect(body.error.code).toBe('ROUTE_NOT_FOUND');
+    });
+
+    it('handles errorHandler reference cleanly', () => {
+      expect(typeof errorHandler).toBe('function');
+    });
+  });
+});
