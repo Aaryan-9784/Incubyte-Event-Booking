@@ -1,0 +1,117 @@
+import bcrypt from 'bcrypt';
+import request from 'supertest';
+import { createApp } from '../../src/app';
+import { prisma } from '../../src/config/database';
+import { AuthResult } from '../../src/types/auth.types';
+import { BookingResponseDto } from '../../src/types/booking.types';
+import { EventRecord } from '../../src/types/event.types';
+import { ADMIN_USER_FIXTURE, SECOND_USER_INPUT, VALID_USER_INPUT } from '../fixtures/auth.fixtures';
+import { buildCreateEventInput, futureIsoDate } from '../fixtures/event.fixtures';
+import { asSuccessBody } from '../helpers/httpTypes';
+
+const testDbUrl = process.env.TEST_DATABASE_URL;
+
+describe('Event & Booking Concurrency Integration Tests (PostgreSQL)', () => {
+  beforeAll(async () => {
+    if (!testDbUrl) {
+      throw new Error(
+        'TEST_DATABASE_URL is not configured. Refusing to run integration tests without an isolated test database.',
+      );
+    }
+    await prisma.$connect();
+  });
+
+  beforeEach(async () => {
+    await prisma.booking.deleteMany();
+    await prisma.event.deleteMany();
+    await prisma.user.deleteMany();
+  });
+
+  afterAll(async () => {
+    await prisma.$disconnect();
+  });
+
+  it('guarantees zero overselling under simultaneous PostgreSQL booking requests', async () => {
+    const app = createApp();
+    const adminHash = await bcrypt.hash(ADMIN_USER_FIXTURE.password, 4);
+
+    await prisma.user.create({
+      data: {
+        name: ADMIN_USER_FIXTURE.name,
+        email: ADMIN_USER_FIXTURE.email,
+        passwordHash: adminHash,
+        role: 'ADMIN',
+      },
+    });
+
+    const adminLogin = await request(app).post('/api/auth/login').send({
+      email: ADMIN_USER_FIXTURE.email,
+      password: ADMIN_USER_FIXTURE.password,
+    });
+    const adminToken = asSuccessBody<AuthResult>(adminLogin).data.accessToken;
+
+    const regA = await request(app).post('/api/auth/register').send(VALID_USER_INPUT);
+    const tokenA = asSuccessBody<AuthResult>(regA).data.accessToken;
+
+    const regB = await request(app).post('/api/auth/register').send(SECOND_USER_INPUT);
+    const tokenB = asSuccessBody<AuthResult>(regB).data.accessToken;
+
+    const eventRes = await request(app)
+      .post('/api/events')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send(
+        buildCreateEventInput({
+          eventCode: 'RACE-PG-01',
+          totalSeats: 2,
+          ticketPrice: '500.00',
+          eventDateTime: futureIsoDate(10),
+        }),
+      );
+    const eventId = asSuccessBody<EventRecord>(eventRes).data.id;
+
+    // Two concurrent requests each trying to book the only 2 seats
+    const [resA, resB] = await Promise.all([
+      request(app)
+        .post(`/api/events/${eventId}/book`)
+        .set('Authorization', `Bearer ${tokenA}`)
+        .send({ tickets: 2 }),
+      request(app)
+        .post(`/api/events/${eventId}/book`)
+        .set('Authorization', `Bearer ${tokenB}`)
+        .send({ tickets: 2 }),
+    ]);
+
+    const statuses = [resA.status, resB.status].sort((a, b) => a - b);
+    expect(statuses).toEqual([201, 409]);
+
+    const dbEvent = await prisma.event.findUnique({ where: { id: eventId } });
+    expect(dbEvent?.availableSeats).toBe(0);
+
+    const bookings = await prisma.booking.findMany({ where: { eventId } });
+    expect(bookings).toHaveLength(1);
+    expect(bookings[0].tickets).toBe(2);
+
+    // Also test concurrent cancellation cannot restore seats twice
+    const bookingId = bookings[0].id;
+    const winnerToken = resA.status === 201 ? tokenA : tokenB;
+    const [cancel1, cancel2] = await Promise.all([
+      request(app)
+        .post(`/api/bookings/${bookingId}/cancel`)
+        .set('Authorization', `Bearer ${winnerToken}`),
+      request(app)
+        .post(`/api/bookings/${bookingId}/cancel`)
+        .set('Authorization', `Bearer ${winnerToken}`),
+    ]);
+
+    const cancelStatuses = [cancel1.status, cancel2.status].sort((a, b) => a - b);
+    expect(cancelStatuses).toEqual([200, 409]);
+
+    const restoredEvent = await prisma.event.findUnique({ where: { id: eventId } });
+    expect(restoredEvent?.availableSeats).toBe(2);
+
+    const cancelledBooking = asSuccessBody<BookingResponseDto>(
+      cancel1.status === 200 ? cancel1 : cancel2,
+    ).data;
+    expect(cancelledBooking.status).toBe('CANCELLED');
+  });
+});

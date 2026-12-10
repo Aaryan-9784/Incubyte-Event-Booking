@@ -1,11 +1,11 @@
 import { NextFunction, Request, Response } from 'express';
-import { AnyZodObject, ZodError } from 'zod';
+import { ZodError, ZodType } from 'zod';
 import { ErrorDetail, ValidationError } from '../errors/AppError';
 
 interface ValidationSchemas {
-  body?: AnyZodObject;
-  params?: AnyZodObject;
-  query?: AnyZodObject;
+  body?: ZodType<unknown>;
+  params?: ZodType<unknown>;
+  query?: ZodType<unknown>;
 }
 
 function formatZodIssues(error: ZodError): ErrorDetail[] {
@@ -22,10 +22,10 @@ export function validateRequest(schemas: ValidationSchemas) {
         req.body = schemas.body.parse(req.body);
       }
       if (schemas.params) {
-        req.params = schemas.params.parse(req.params);
+        req.params = schemas.params.parse(req.params) as Request['params'];
       }
       if (schemas.query) {
-        req.query = schemas.query.parse(req.query);
+        req.query = schemas.query.parse(req.query) as Request['query'];
       }
       next();
     } catch (error) {

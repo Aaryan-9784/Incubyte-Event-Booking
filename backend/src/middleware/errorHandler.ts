@@ -17,6 +17,7 @@ export function errorHandler(
   if (err instanceof AppError) {
     return res.status(err.statusCode).json({
       success: false,
+      message: err.message,
       error: {
         code: err.code,
         message: err.message,
@@ -28,6 +29,7 @@ export function errorHandler(
   if (err instanceof ZodError) {
     return res.status(400).json({
       success: false,
+      message: 'Request validation failed',
       error: {
         code: 'VALIDATION_ERROR',
         message: 'Request validation failed',
@@ -42,6 +44,7 @@ export function errorHandler(
   if (err instanceof SyntaxError && 'body' in err) {
     return res.status(400).json({
       success: false,
+      message: 'Malformed JSON request body',
       error: {
         code: 'INVALID_JSON',
         message: 'Malformed JSON request body',
@@ -60,6 +63,7 @@ export function errorHandler(
 
   return res.status(500).json({
     success: false,
+    message: 'An unexpected internal error occurred',
     error: {
       code: 'INTERNAL_SERVER_ERROR',
       message: 'An unexpected internal error occurred',

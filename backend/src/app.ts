@@ -5,42 +5,73 @@ import helmet from 'helmet';
 import { prisma } from './config/database';
 import { env } from './config/env';
 import { AuthController } from './controllers/auth.controller';
+import { BookingController } from './controllers/booking.controller';
+import { EventController } from './controllers/event.controller';
 import { AuthMiddleware, createAuthMiddleware } from './middleware/auth.middleware';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler';
 import { requestLogger } from './middleware/requestLogger';
+import { PrismaBookingRepository } from './repositories/booking.repository';
+import { PrismaEventRepository } from './repositories/event.repository';
 import { PrismaUserRepository } from './repositories/user.repository';
 import { createAuthRouter } from './routes/auth.routes';
+import { createBookingRouter } from './routes/booking.routes';
+import { createEventRouter } from './routes/event.routes';
 import { createHealthRouter } from './routes/health.routes';
 import { AuthService } from './services/auth.service';
+import { BookingService } from './services/booking.service';
+import { EventService } from './services/event.service';
 import { JwtTokenService } from './utils/jwt';
 import { BcryptPasswordHasher } from './utils/password';
 
 export interface AppDependencies {
   authController?: AuthController;
   authMiddleware?: AuthMiddleware;
+  eventController?: EventController;
+  bookingController?: BookingController;
   configureExtraRoutes?: (app: Express) => void;
 }
 
 function buildDefaultDependencies(): Required<
-  Pick<AppDependencies, 'authController' | 'authMiddleware'>
+  Pick<
+    AppDependencies,
+    'authController' | 'authMiddleware' | 'eventController' | 'bookingController'
+  >
 > {
   const userRepository = new PrismaUserRepository(prisma);
+  const eventRepository = new PrismaEventRepository(prisma);
+  const bookingRepository = new PrismaBookingRepository(prisma);
   const passwordHasher = new BcryptPasswordHasher(env.BCRYPT_SALT_ROUNDS);
   const tokenService = new JwtTokenService(env.JWT_SECRET, env.JWT_EXPIRES_IN);
+
   const authService = new AuthService(userRepository, passwordHasher, tokenService);
+  const eventService = new EventService(eventRepository);
+  const bookingService = new BookingService(bookingRepository);
 
   return {
     authController: new AuthController(authService),
     authMiddleware: createAuthMiddleware({ tokenService, userRepository }),
+    eventController: new EventController(eventService),
+    bookingController: new BookingController(bookingService),
   };
 }
 
 export function createApp(deps: AppDependencies = {}): Express {
   const app = express();
-  const resolved =
-    deps.authController && deps.authMiddleware
-      ? { authController: deps.authController, authMiddleware: deps.authMiddleware }
-      : buildDefaultDependencies();
+  const needsDefaults =
+    !deps.authController ||
+    !deps.authMiddleware ||
+    !deps.eventController ||
+    !deps.bookingController;
+  const defaults = needsDefaults ? buildDefaultDependencies() : undefined;
+
+  const authController = deps.authController ?? defaults?.authController;
+  const authMiddleware = deps.authMiddleware ?? defaults?.authMiddleware;
+  const eventController = deps.eventController ?? defaults?.eventController;
+  const bookingController = deps.bookingController ?? defaults?.bookingController;
+
+  if (!authController || !authMiddleware || !eventController || !bookingController) {
+    throw new Error('Failed to initialize application dependencies');
+  }
 
   app.use(helmet());
   app.use(
@@ -59,6 +90,7 @@ export function createApp(deps: AppDependencies = {}): Express {
     legacyHeaders: false,
     message: {
       success: false,
+      message: 'Too many authentication requests, please try again later',
       error: {
         code: 'RATE_LIMIT_EXCEEDED',
         message: 'Too many authentication requests, please try again later',
@@ -67,11 +99,9 @@ export function createApp(deps: AppDependencies = {}): Express {
   });
 
   app.use('/api/health', createHealthRouter());
-  app.use(
-    '/api/auth',
-    authRateLimiter,
-    createAuthRouter(resolved.authController, resolved.authMiddleware),
-  );
+  app.use('/api/auth', authRateLimiter, createAuthRouter(authController, authMiddleware));
+  app.use('/api/events', createEventRouter(eventController, authMiddleware));
+  app.use('/api', createBookingRouter(bookingController, authMiddleware));
 
   if (deps.configureExtraRoutes) {
     deps.configureExtraRoutes(app);
