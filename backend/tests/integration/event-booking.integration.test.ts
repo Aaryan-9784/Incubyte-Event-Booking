@@ -11,6 +11,8 @@ import { asSuccessBody } from '../helpers/httpTypes';
 
 const testDbUrl = process.env.TEST_DATABASE_URL;
 
+jest.setTimeout(30000);
+
 describe('Event & Booking Concurrency Integration Tests (PostgreSQL)', () => {
   beforeAll(async () => {
     if (!testDbUrl) {
@@ -113,5 +115,129 @@ describe('Event & Booking Concurrency Integration Tests (PostgreSQL)', () => {
       cancel1.status === 200 ? cancel1 : cancel2,
     ).data;
     expect(cancelledBooking.status).toBe('CANCELLED');
+  });
+
+  it('rolls back seat decrement in PostgreSQL if booking record creation fails inside transaction', async () => {
+    const app = createApp();
+    const adminHash = await bcrypt.hash(ADMIN_USER_FIXTURE.password, 4);
+
+    await prisma.user.create({
+      data: {
+        name: ADMIN_USER_FIXTURE.name,
+        email: ADMIN_USER_FIXTURE.email,
+        passwordHash: adminHash,
+        role: 'ADMIN',
+      },
+    });
+
+    const adminLogin = await request(app).post('/api/auth/login').send({
+      email: ADMIN_USER_FIXTURE.email,
+      password: ADMIN_USER_FIXTURE.password,
+    });
+    const adminToken = asSuccessBody<AuthResult>(adminLogin).data.accessToken;
+
+    const eventRes = await request(app)
+      .post('/api/events')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send(
+        buildCreateEventInput({
+          eventCode: 'ROLLBACK-PG-01',
+          totalSeats: 15,
+          ticketPrice: '400.00',
+          eventDateTime: futureIsoDate(12),
+        }),
+      );
+    const eventId = asSuccessBody<EventRecord>(eventRes).data.id;
+
+    // Directly invoke BookingService with a non-existent userId to trigger FK failure
+    // after the atomic seat decrement inside the same PostgreSQL transaction.
+    const { PrismaBookingRepository } = await import('../../src/repositories/booking.repository');
+    const bookingRepo = new PrismaBookingRepository(prisma);
+
+    await expect(
+      bookingRepo.bookTicketsAtomically(
+        '99999999-9999-4999-8999-999999999999',
+        eventId,
+        4,
+        new Date(),
+      ),
+    ).rejects.toThrow();
+
+    const dbEvent = await prisma.event.findUnique({ where: { id: eventId } });
+    expect(dbEvent?.availableSeats).toBe(15);
+    expect(await prisma.booking.count({ where: { eventId } })).toBe(0);
+  });
+
+  it('enforces PostgreSQL event update seat bounds, add-seats, and booking-history delete guard', async () => {
+    const app = createApp();
+    const adminHash = await bcrypt.hash(ADMIN_USER_FIXTURE.password, 4);
+
+    await prisma.user.create({
+      data: {
+        name: ADMIN_USER_FIXTURE.name,
+        email: ADMIN_USER_FIXTURE.email,
+        passwordHash: adminHash,
+        role: 'ADMIN',
+      },
+    });
+
+    const adminLogin = await request(app).post('/api/auth/login').send({
+      email: ADMIN_USER_FIXTURE.email,
+      password: ADMIN_USER_FIXTURE.password,
+    });
+    const adminToken = asSuccessBody<AuthResult>(adminLogin).data.accessToken;
+
+    const regUser = await request(app).post('/api/auth/register').send(VALID_USER_INPUT);
+    const userToken = asSuccessBody<AuthResult>(regUser).data.accessToken;
+
+    const eventRes = await request(app)
+      .post('/api/events')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send(
+        buildCreateEventInput({
+          eventCode: 'PG-ADMIN-01',
+          totalSeats: 10,
+          ticketPrice: '250.00',
+          eventDateTime: futureIsoDate(15),
+        }),
+      );
+    const eventId = asSuccessBody<EventRecord>(eventRes).data.id;
+
+    // Book 6 tickets (4 remaining)
+    const bookRes = await request(app)
+      .post(`/api/events/${eventId}/book`)
+      .set('Authorization', `Bearer ${userToken}`)
+      .send({ tickets: 6 });
+    expect(bookRes.status).toBe(201);
+
+    // Reducing totalSeats below 6 booked seats must fail with 409
+    const invalidUpdate = await request(app)
+      .put(`/api/events/${eventId}`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ totalSeats: 5 });
+    expect(invalidUpdate.status).toBe(409);
+
+    // Increasing totalSeats to 20 must leave availableSeats at 14 (20 - 6)
+    const validUpdate = await request(app)
+      .put(`/api/events/${eventId}`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ totalSeats: 20 });
+    expect(validUpdate.status).toBe(200);
+    expect(asSuccessBody<EventRecord>(validUpdate).data.availableSeats).toBe(14);
+
+    // Adding 10 seats must result in 30 total / 24 available
+    const addSeatsRes = await request(app)
+      .post(`/api/events/${eventId}/add-seats`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ seats: 10 });
+    expect(addSeatsRes.status).toBe(200);
+    expect(asSuccessBody<EventRecord>(addSeatsRes).data.totalSeats).toBe(30);
+    expect(asSuccessBody<EventRecord>(addSeatsRes).data.availableSeats).toBe(24);
+
+    // Deleting an event with booking history must fail with 409
+    const delRes = await request(app)
+      .delete(`/api/events/${eventId}`)
+      .set('Authorization', `Bearer ${adminToken}`);
+    expect(delRes.status).toBe(409);
   });
 });

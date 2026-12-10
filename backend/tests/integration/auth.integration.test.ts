@@ -7,6 +7,8 @@ import { asSuccessBody } from '../helpers/httpTypes';
 
 const testDbUrl = process.env.TEST_DATABASE_URL;
 
+jest.setTimeout(30000);
+
 describe('Authentication Integration Tests (PostgreSQL)', () => {
   beforeAll(async () => {
     if (!testDbUrl) {

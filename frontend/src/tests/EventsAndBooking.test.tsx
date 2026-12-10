@@ -151,4 +151,28 @@ describe('User Event Discovery, Booking & My Bookings Flows', () => {
       expect(cancelSpy).toHaveBeenCalledWith('b-99');
     });
   });
+
+  it('displays error retry and empty state cleanly on Events Dashboard', async () => {
+    const user = userEvent.setup();
+    vi.spyOn(eventService, 'listUpcoming')
+      .mockRejectedValueOnce(new Error('Network unavailable'))
+      .mockResolvedValueOnce({
+        items: [],
+        pagination: {
+          page: 1,
+          limit: 9,
+          totalItems: 0,
+          totalPages: 1,
+          hasNextPage: false,
+          hasPreviousPage: false,
+        },
+      });
+
+    renderWithProviders(undefined, { initialEntries: ['/events'] });
+
+    expect(await screen.findByText(/Could not load events/i)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /Try Again/i }));
+
+    expect(await screen.findByText(/No matching upcoming events/i)).toBeInTheDocument();
+  });
 });

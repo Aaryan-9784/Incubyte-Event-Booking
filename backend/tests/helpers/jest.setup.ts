@@ -1,4 +1,9 @@
-// Set isolated deterministic test environment defaults before any module imports env.ts
+import dotenv from 'dotenv';
+import path from 'node:path';
+
+// Load isolated test configuration (.env.test) if present before applying unit-test defaults
+dotenv.config({ path: path.resolve(process.cwd(), '.env.test') });
+
 process.env.NODE_ENV = 'test';
 process.env.DATABASE_URL =
   process.env.DATABASE_URL || 'postgresql://test:test@localhost:5432/event_booking_test';
