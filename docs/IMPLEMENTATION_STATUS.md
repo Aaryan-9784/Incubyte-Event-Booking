@@ -2,7 +2,6 @@
 
 Legend:
 - `[x]` Completed and verified
-- `[~]` Partially completed (code/tests written; blocked on external Supabase credentials or live deployment)
 - `[ ]` Pending (scheduled for Master Prompt 3)
 
 ## Authentication & Security
@@ -17,7 +16,7 @@ Legend:
 - [x] List upcoming events (`GET /api/events`, paginated & sorted, past events excluded)
 - [x] Multi-filter event search (`GET /api/events/search`, DB-level query filtering)
 - [x] Event detail (`GET /api/events/:id`)
-- [x] Update event (`PUT /api/events/:id`, `ADMIN`, preserves booked seats)
+- [x] Update event (`PUT /api/events/:id`, `ADMIN`, transactional `FOR UPDATE` row lock preserving concurrent bookings)
 - [x] Delete event (`DELETE /api/events/:id`, `ADMIN`, blocks deletion when bookings exist)
 - [x] Atomic add seats (`POST /api/events/:id/add-seats`, `ADMIN`)
 - [x] Admin overview metrics (`GET /api/events/admin/stats`, `ADMIN`)
@@ -29,20 +28,25 @@ Legend:
 - [x] Personal booking history (`GET /api/bookings/me`, paginated, scoped to owner)
 - [x] Transactional booking cancellation (`POST /api/bookings/:id/cancel`) verifying ownership, event start time, single-cancellation guard, and seat restoration
 
+## Database & Migrations
+- [x] Prisma schema (`User`, `Event`, `Booking`) and Prisma Client (`v6.19.3`)
+- [x] Initial Prisma migration `20261210164929_init_core_schema` + PostgreSQL `CHECK` constraints applied to Supabase `public` and isolated `event_booking_test`
+- [x] Development seed script (`prisma/seed.ts`) verified on Supabase `public`
+
 ## Frontend Application
-- [x] Design system tokens & reusable UI components (`Button`, `Input`, `Select`, `Badge`, `Card`, `Modal`, `ConfirmationDialog`, `Pagination`, `Skeleton`, `LoadingState`, `EmptyState`, `ErrorState`, `ToastContainer`)
+- [x] Design system tokens & reusable UI components
 - [x] Registration & Login pages with React Hook Form + Zod validation and password visibility toggles
 - [x] Event discovery dashboard with search, category/venue/date/price/availability filters, sold-out/started disabled states, and pagination
 - [x] Event details page with quantity selector, display-only total, and booking confirmation
 - [x] My Bookings page with confirmation dialog before cancellation and live refresh
-- [x] Admin dashboard with overview metrics, event table, Create/Edit event forms, Add Seats modal, and Delete confirmation
+- [x] Admin dashboard with overview metrics, all-events catalog (`includePast: true`), Create/Edit event forms, Add Seats modal, and Delete confirmation
 - [x] Protected routes (`/my-bookings`, `/admin/*`), `AccessDeniedPage`, and `NotFoundPage`
 
-## Database, Testing, Docs & Deployment
-- [x] Prisma schema (`User`, `Event`, `Booking`), client generation (`v6.19.3`), SQL check constraints file, and env-driven `prisma/seed.ts`
+## Testing, Docs & Deployment
 - [x] Backend unit & Supertest HTTP suites (`8` suites, `62` tests passing)
-- [x] Frontend Vitest + React Testing Library suites (`4` files, `10` tests passing)
-- [x] OpenAPI 3.0.3 spec (`docs/openapi.yaml`) and updated documentation (`API_DOCUMENTATION.md`, `TESTING_GUIDE.md`, `ARCHITECTURE_DECISIONS.md`)
-- [~] Live Supabase PostgreSQL connection, initial `prisma migrate dev` SQL migration, and `npm run test:integration` concurrency execution (pending user-provided Supabase URLs)
-- [ ] Live full-stack E2E verification with running Supabase database (Master Prompt 3)
-- [ ] Production deployment to Render (backend) and Vercel (frontend) (Master Prompt 3)
+- [x] Backend PostgreSQL integration, concurrency & rollback suites (`2` suites, `4` tests passing against Supabase `event_booking_test`)
+- [x] Frontend Vitest + React Testing Library suites (`4` files, `12` tests passing)
+- [x] Live Express + Supabase PgBouncer API probe verified (`GET /api/health`, `GET /api/events`)
+- [x] OpenAPI 3.0.3 spec (`docs/openapi.yaml`) and updated documentation
+- [ ] Live browser E2E walkthrough across Vite + Express + Supabase (Master Prompt 3)
+- [ ] Production deployment to Render (backend) and Vercel (frontend) + GitHub Actions verification (Master Prompt 3)
