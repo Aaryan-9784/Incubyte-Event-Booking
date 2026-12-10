@@ -1,79 +1,72 @@
 # Incubyte Event Ticket Booking System
 
-A production-oriented full-stack Event Ticket Booking System built for the Incubyte Software Craftsperson Apprenticeship technical assessment.
+A full-stack Event Ticket Booking System built for the Incubyte Software Craftsperson Apprenticeship technical assessment.
 
-> **Current Phase**: Master Prompt 1/3 — Project Foundation, Monorepo Architecture, Prisma Database Design, TDD Testing Setup, and Authentication/Authorization Module.
+> **Current Phase**: Master Prompt 2/3 Completed (pending Supabase PostgreSQL connection URLs for live DB migrations & PostgreSQL integration tests, plus final deployment hardening in Master Prompt 3).
 
 ---
 
 ## Tech Stack
 
 - **Frontend**: React, TypeScript (strict), Vite, Tailwind CSS v4, React Router DOM, Axios, React Hook Form, Zod, TanStack Query, Lucide React, Vitest + React Testing Library
-- **Backend**: Node.js, TypeScript (strict), Express.js, Prisma ORM, Zod, bcrypt, JSON Web Tokens (JWT), Helmet, CORS, Express Rate Limit, Jest + Supertest
+- **Backend**: Node.js, TypeScript (strict), Express.js, Prisma ORM, Zod, bcrypt, JWT, Helmet, CORS, Express Rate Limit, Jest + Supertest
 - **Database**: Managed PostgreSQL on Supabase (accessed exclusively via the Express backend and Prisma ORM)
-- **CI/CD & Quality**: GitHub Actions, ESLint (`typescript-eslint` strict type-checked), Prettier
+- **CI/CD & Quality**: GitHub Actions, ESLint (`typescript-eslint` strict type-checked), Prettier, OpenAPI 3.0.3
 
 ---
 
-## Project Structure
+## Implemented Features
 
-```text
-incubyte-event-booking/
-├── frontend/                  # React + Vite + TypeScript SPA (scaffolded in Prompt 1)
-├── backend/                   # Express + TypeScript + Prisma REST API
-│   ├── prisma/                # PostgreSQL schema (User, Event, Booking)
-│   ├── src/
-│   │   ├── config/            # Validated env config, Prisma client, structured logger
-│   │   ├── controllers/       # Thin HTTP request/response handlers
-│   │   ├── errors/            # Typed AppError hierarchy
-│   │   ├── middleware/        # Auth, RBAC, Zod validation, request logging, error handling
-│   │   ├── repositories/      # Data access interfaces and Prisma implementations
-│   │   ├── routes/            # Express route definitions
-│   │   ├── services/          # Business logic and domain rules
-│   │   ├── types/             # Explicit TypeScript interfaces and Express augmentations
-│   │   ├── utils/             # Password hashing, JWT helpers, email normalization, envelopes
-│   │   ├── validators/        # Zod request validation schemas
-│   │   ├── app.ts             # Express app factory (testable without socket binding)
-│   │   └── server.ts          # Process startup and graceful shutdown
-│   └── tests/
-│       ├── fixtures/          # Deterministic test data fixtures
-│       ├── helpers/           # Test env setup and in-memory repository helpers
-│       ├── integration/       # PostgreSQL-backed integration tests (requires TEST_DATABASE_URL)
-│       └── unit/              # Fast unit and Supertest HTTP contract tests
-├── docs/                      # Architecture, DB design, API contract, setup & handoff docs
-├── prompts/                   # Complete, unedited AI session conversation histories
-└── .github/workflows/         # GitHub Actions CI pipeline
-```
+- **Authentication & Security**:
+  - Registration (`POST /api/auth/register`), Login (`POST /api/auth/login`), Logout (`POST /api/auth/logout`), Session Profile (`GET /api/auth/me`).
+  - `bcrypt` password hashing, strict Zod validation blocking role escalation, `HttpOnly` `SameSite` cookies + double-submit `X-CSRF-Token` protection (zero `localStorage` token storage), plus `Authorization: Bearer` support.
+- **Event Management**:
+  - Public upcoming discovery (`GET /api/events`) with pagination/sorting, multi-filter search (`GET /api/events/search`), and event detail (`GET /api/events/:id`).
+  - Admin-only creation (`POST /api/events`), booking-safe updates (`PUT /api/events/:id`), history-protected deletion (`DELETE /api/events/:id`), atomic seat additions (`POST /api/events/:id/add-seats`), and overview metrics (`GET /api/events/admin/stats`).
+- **Transaction-Safe Booking Engine**:
+  - Atomic ticket booking (`POST /api/events/:id/book`) using PostgreSQL `prisma.$transaction` + conditional `UPDATE ... WHERE available_seats >= tickets AND event_date_time > now`, server-side `Decimal` total calculation, and price snapshots.
+  - Personal booking history (`GET /api/bookings/me`) and transactional cancellation with seat restoration (`POST /api/bookings/:id/cancel`).
+- **Frontend Application**:
+  - Design system tokens & reusable components (`Button`, `Input`, `Select`, `Badge`, `Card`, `Modal`, `ConfirmationDialog`, `Pagination`, `Skeleton`, `LoadingState`, `EmptyState`, `ErrorState`, `ToastContainer`).
+  - Public `/events`, `/events/:id`, `/login`, `/register`; authenticated `/my-bookings`; admin-protected `/admin`, `/admin/events`, `/admin/events/new`, `/admin/events/:id/edit`.
 
 ---
 
 ## Quick Start
 
-Detailed environment, migration, and testing instructions are available in [docs/SETUP_AND_TESTING.md](docs/SETUP_AND_TESTING.md).
+Detailed environment, migration, seeding, and testing instructions are in [docs/SETUP_AND_TESTING.md](docs/SETUP_AND_TESTING.md) and [docs/TESTING_GUIDE.md](docs/TESTING_GUIDE.md).
 
 1. **Configure environment files** (never commit `.env` files):
-   - Copy `backend/.env.example` to `backend/.env` and fill in Supabase `DATABASE_URL`, `DIRECT_URL`, and `JWT_SECRET`.
+   - Copy `backend/.env.example` to `backend/.env` and fill in Supabase `DATABASE_URL`, `DIRECT_URL`, `JWT_SECRET`, and dev seed credentials.
    - Copy `backend/.env.test.example` to `backend/.env.test` with an isolated `TEST_DATABASE_URL`.
    - Copy `frontend/.env.example` to `frontend/.env`.
-2. **Install dependencies**:
+2. **Install dependencies & generate Prisma Client**:
    - `cd backend && npm install && npx prisma generate`
    - `cd frontend && npm install`
-3. **Run database migrations** (once Supabase PostgreSQL credentials are configured):
+3. **Run database migrations & seed** (once Supabase PostgreSQL credentials are configured):
    - `cd backend && npx prisma migrate dev --name init_core_schema`
-4. **Run automated checks & tests**:
-   - Backend unit + Supertest HTTP suite: `cd backend && npm run test:unit`
-   - Backend integration suite (requires `TEST_DATABASE_URL`): `cd backend && npm run test:integration`
-   - Frontend smoke test: `cd frontend && npm test`
+   - Apply `backend/prisma/sql/01_check_constraints.sql`
+   - `cd backend && npm run prisma:seed`
+4. **Run locally**:
+   - Backend: `cd backend && npm run dev` (`http://localhost:5000`)
+   - Frontend: `cd frontend && npm run dev` (`http://localhost:5173`)
+5. **Run automated tests**:
+   - Backend unit & Supertest suites: `cd backend && npm run test:unit`
+   - Backend PostgreSQL integration & concurrency suites: `cd backend && npm run test:integration`
+   - Frontend Vitest suites: `cd frontend && npm test`
 
 ---
 
 ## Documentation
 
-- [System Architecture](docs/ARCHITECTURE.md)
-- [Database & Concurrency Design](docs/DATABASE_DESIGN.md)
+- [API Documentation](docs/API_DOCUMENTATION.md) & [OpenAPI Spec](docs/openapi.yaml)
 - [API Contract](docs/API_CONTRACT.md)
-- [Environment, Setup & Testing Guide](docs/SETUP_AND_TESTING.md)
-- [Project Context (Handoff for Master Prompt 2)](docs/PROJECT_CONTEXT.md)
+- [System Architecture](docs/ARCHITECTURE.md)
+- [Architecture Decisions (ADRs)](docs/ARCHITECTURE_DECISIONS.md)
+- [Database & Concurrency Design](docs/DATABASE_DESIGN.md)
+- [Environment & Setup Guide](docs/SETUP_AND_TESTING.md)
+- [Testing Guide](docs/TESTING_GUIDE.md)
+- [Project Context (Handoff for Master Prompt 3)](docs/PROJECT_CONTEXT.md)
 - [Implementation Status Checklist](docs/IMPLEMENTATION_STATUS.md)
 
 ---
@@ -84,14 +77,13 @@ Detailed environment, migration, and testing instructions are available in [docs
 - **Google Antigravity** (AI coding assistant agent)
 
 ### How AI Tools Were Used
-- Inspected workspace environment and toolchain prerequisites before writing code.
-- Designed the monorepo directory layout, strict TypeScript/ESLint/Prettier configurations, and GitHub Actions CI pipeline.
-- Designed the PostgreSQL relational schema (`User`, `Event`, `Booking`), concurrency/transaction strategy documentation, and API contract.
-- Guided a strict Red-Green-Refactor TDD workflow for the authentication and role-based authorization foundation (`POST /api/auth/register`, `POST /api/auth/login`, `GET /api/auth/me`, JWT verification, and RBAC guards).
-- Preserved complete, unedited AI session transcripts inside `prompts/` and applied `Co-authored-by` trailers on commits assisted by AI.
+- Inspected the existing foundation, schema, tests, and configurations before implementing Master Prompt 2 modules.
+- Applied Red-Green-Refactor TDD across backend Event Management, Transaction-Safe Booking Engine, and `HttpOnly` Cookie + CSRF authentication.
+- Built the full React SPA (design system, TanStack Query hooks, React Hook Form + Zod forms, Admin Dashboard, and Vitest + React Testing Library suites) and OpenAPI 3.0.3 documentation.
+- Preserved complete, unedited AI session transcripts inside `prompts/` and attached `Co-authored-by` trailers on all AI-assisted commits.
 
 ### Reflection on Impact
-Using an AI agent accelerated boilerplate setup, configuration consistency across frontend and backend, and edge-case checklist coverage (such as strict Zod schemas to block role escalation during public registration and separating PgBouncer runtime URLs from direct migration URLs). Every architectural boundary, schema constraint, and test case was reviewed step-by-step rather than accepted blindly, ensuring the codebase stays clear, maintainable, and ready for Master Prompts 2 and 3.
+AI assistance accelerated consistent layering across repositories, services, validators, React Query hooks, and accessible UI components while enabling thorough edge-case test coverage. Careful review and automated Vitest/ESLint verification caught real defects before completion (such as ensuring `Input`/`Select` generate deterministic `useId()` bindings for label accessibility and avoiding nested interactive elements inside navigation links).
 
 ### Preserved Conversation History
 Complete, unedited exported AI chat logs are stored in `prompts/`.

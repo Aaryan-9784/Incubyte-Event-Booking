@@ -1,0 +1,432 @@
+openapi: 3.0.3
+info:
+  title: Incubyte Event Ticket Booking System API
+  version: 1.0.0
+  description: >
+    RESTful API for user authentication, event discovery/search, admin event & seat
+    management, and transaction-safe ticket booking & cancellation.
+servers:
+  - url: http://localhost:5000/api
+    description: Local development server
+tags:
+  - name: Health
+  - name: Authentication
+  - name: Events
+  - name: Bookings
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: access_token
+    csrfHeader:
+      type: apiKey
+      in: header
+      name: X-CSRF-Token
+  schemas:
+    ErrorResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: false
+        message:
+          type: string
+        error:
+          type: object
+          properties:
+            code:
+              type: string
+            message:
+              type: string
+            details:
+              type: array
+              items:
+                type: object
+                properties:
+                  field:
+                    type: string
+                  message:
+                    type: string
+    User:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        email:
+          type: string
+          format: email
+        role:
+          type: string
+          enum: [USER, ADMIN]
+        createdAt:
+          type: string
+          format: date-time
+    Event:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        eventCode:
+          type: string
+        name:
+          type: string
+        description:
+          type: string
+        venue:
+          type: string
+        category:
+          type: string
+          enum: [CONFERENCE, CONCERT, WORKSHOP, SEMINAR, SPORTS, THEATER, NETWORKING, OTHER]
+        eventDateTime:
+          type: string
+          format: date-time
+        ticketPrice:
+          type: string
+          example: "499.50"
+        totalSeats:
+          type: integer
+        availableSeats:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    Booking:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        bookingId:
+          type: string
+          format: uuid
+        userId:
+          type: string
+          format: uuid
+        eventId:
+          type: string
+          format: uuid
+        tickets:
+          type: integer
+        ticketPriceAtBooking:
+          type: string
+        totalPrice:
+          type: string
+        status:
+          type: string
+          enum: [CONFIRMED, CANCELLED]
+        bookedAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+paths:
+  /health:
+    get:
+      tags: [Health]
+      summary: Service health check
+      responses:
+        '200':
+          description: Service is healthy
+  /auth/register:
+    post:
+      tags: [Authentication]
+      summary: Register a new USER account
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, email, password]
+              properties:
+                name: { type: string }
+                email: { type: string, format: email }
+                password: { type: string, minLength: 8 }
+      responses:
+        '201':
+          description: Registered and issued JWT + HttpOnly cookies
+        '400':
+          description: Validation error
+        '409':
+          description: Duplicate email
+  /auth/login:
+    post:
+      tags: [Authentication]
+      summary: Authenticate user and issue JWT + HttpOnly cookies
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string, format: email }
+                password: { type: string }
+      responses:
+        '200':
+          description: Authenticated
+        '401':
+          description: Invalid credentials
+  /auth/logout:
+    post:
+      tags: [Authentication]
+      summary: Clear authentication cookies
+      responses:
+        '200':
+          description: Logged out
+  /auth/me:
+    get:
+      tags: [Authentication]
+      summary: Get current authenticated user profile and CSRF token
+      security:
+        - bearerAuth: []
+        - cookieAuth: []
+      responses:
+        '200':
+          description: Authenticated user profile
+        '401':
+          description: Missing, invalid, or expired token
+  /events:
+    get:
+      tags: [Events]
+      summary: List upcoming events (paginated and sorted)
+      parameters:
+        - in: query
+          name: page
+          schema: { type: integer, default: 1 }
+        - in: query
+          name: limit
+          schema: { type: integer, default: 10, maximum: 50 }
+        - in: query
+          name: sortBy
+          schema: { type: string, enum: [eventDateTime, ticketPrice, name, createdAt] }
+        - in: query
+          name: order
+          schema: { type: string, enum: [asc, desc] }
+      responses:
+        '200':
+          description: Paginated upcoming events
+    post:
+      tags: [Events]
+      summary: Create a new event (ADMIN only)
+      security:
+        - bearerAuth: []
+        - cookieAuth: []
+          csrfHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [eventCode, name, description, venue, category, eventDateTime, ticketPrice, totalSeats]
+              properties:
+                eventCode: { type: string }
+                name: { type: string }
+                description: { type: string }
+                venue: { type: string }
+                category: { type: string }
+                eventDateTime: { type: string, format: date-time }
+                ticketPrice: { type: string }
+                totalSeats: { type: integer, minimum: 1 }
+      responses:
+        '201': { description: Event created }
+        '400': { description: Validation error }
+        '401': { description: Unauthorized }
+        '403': { description: Forbidden (ADMIN required) }
+        '409': { description: Duplicate eventCode }
+  /events/search:
+    get:
+      tags: [Events]
+      summary: Search and filter events
+      parameters:
+        - in: query
+          name: name
+          schema: { type: string }
+        - in: query
+          name: venue
+          schema: { type: string }
+        - in: query
+          name: category
+          schema: { type: string }
+        - in: query
+          name: fromDate
+          schema: { type: string, format: date-time }
+        - in: query
+          name: toDate
+          schema: { type: string, format: date-time }
+        - in: query
+          name: minPrice
+          schema: { type: number, minimum: 0 }
+        - in: query
+          name: maxPrice
+          schema: { type: number, minimum: 0 }
+        - in: query
+          name: availableOnly
+          schema: { type: string, enum: ['true', 'false'] }
+        - in: query
+          name: page
+          schema: { type: integer, default: 1 }
+        - in: query
+          name: limit
+          schema: { type: integer, default: 10 }
+      responses:
+        '200': { description: Matching events }
+        '400': { description: Invalid search filters }
+  /events/admin/stats:
+    get:
+      tags: [Events]
+      summary: Overview metrics for admin dashboard (ADMIN only)
+      security:
+        - bearerAuth: []
+        - cookieAuth: []
+      responses:
+        '200': { description: Overview metrics }
+        '403': { description: Forbidden }
+  /events/{id}:
+    get:
+      tags: [Events]
+      summary: Get event details by ID
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200': { description: Event details }
+        '404': { description: Event not found }
+    put:
+      tags: [Events]
+      summary: Update an event while preserving booking constraints (ADMIN only)
+      security:
+        - bearerAuth: []
+        - cookieAuth: []
+          csrfHeader: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200': { description: Event updated }
+        '403': { description: Forbidden }
+        '404': { description: Event not found }
+        '409': { description: Seat reduction or duplicate code conflict }
+    delete:
+      tags: [Events]
+      summary: Delete an event without booking history (ADMIN only)
+      security:
+        - bearerAuth: []
+        - cookieAuth: []
+          csrfHeader: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200': { description: Event deleted }
+        '409': { description: Event has existing booking history }
+  /events/{id}/add-seats:
+    post:
+      tags: [Events]
+      summary: Atomically add seats to an event (ADMIN only)
+      security:
+        - bearerAuth: []
+        - cookieAuth: []
+          csrfHeader: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [seats]
+              properties:
+                seats: { type: integer, minimum: 1 }
+      responses:
+        '200': { description: Seats added }
+        '404': { description: Event not found }
+  /events/{id}/book:
+    post:
+      tags: [Bookings]
+      summary: Atomically book tickets for an upcoming event
+      security:
+        - bearerAuth: []
+        - cookieAuth: []
+          csrfHeader: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [tickets]
+              properties:
+                tickets: { type: integer, minimum: 1 }
+      responses:
+        '201': { description: Tickets booked }
+        '400': { description: Invalid ticket count }
+        '401': { description: Unauthorized }
+        '404': { description: Event not found }
+        '409': { description: Insufficient seats or event already started }
+  /bookings/me:
+    get:
+      tags: [Bookings]
+      summary: List logged-in user's booking history
+      security:
+        - bearerAuth: []
+        - cookieAuth: []
+      parameters:
+        - in: query
+          name: page
+          schema: { type: integer, default: 1 }
+        - in: query
+          name: limit
+          schema: { type: integer, default: 10 }
+      responses:
+        '200': { description: User bookings }
+        '401': { description: Unauthorized }
+  /bookings/{id}/cancel:
+    post:
+      tags: [Bookings]
+      summary: Cancel an owned confirmed booking before event start and restore seats
+      security:
+        - bearerAuth: []
+        - cookieAuth: []
+          csrfHeader: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200': { description: Booking cancelled and seats restored }
+        '401': { description: Unauthorized }
+        '403': { description: Not booking owner }
+        '404': { description: Booking not found }
+        '409': { description: Already cancelled or event already started }

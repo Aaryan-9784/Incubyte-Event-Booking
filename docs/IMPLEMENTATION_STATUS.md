@@ -2,54 +2,47 @@
 
 Legend:
 - `[x]` Completed and verified
-- `[~]` Partially completed (offline work done; blocked on external setup/credentials)
-- `[ ]` Pending (scheduled for Master Prompt 2 / 3)
+- `[~]` Partially completed (code/tests written; blocked on external Supabase credentials or live deployment)
+- `[ ]` Pending (scheduled for Master Prompt 3)
 
-## Master Prompt 1 — Foundation, Architecture, Database Design & Auth TDD
+## Authentication & Security
+- [x] User registration (`POST /api/auth/register`) with email normalization, `bcrypt` hashing, and role escalation prevention
+- [x] User login (`POST /api/auth/login`) and logout (`POST /api/auth/logout`)
+- [x] Session profile (`GET /api/auth/me`)
+- [x] `HttpOnly` `SameSite` cookies + double-submit `X-CSRF-Token` protection + `Bearer` JWT support
+- [x] Role-based access control (`USER`, `ADMIN`) on protected backend routes
 
-### Phase 1 — Project Inspection
-- [x] Inspected workspace (`e:\Internship\incubyte-event-booking` created as fresh root)
-- [x] Verified Node.js (`v24.19.0`), npm (`11.17.0`), Git (`2.55.0.windows.5`)
-- [x] Identified missing prerequisites (no local PostgreSQL/Docker; Supabase URLs deferred by user)
+## Event Management Backend
+- [x] Create event (`POST /api/events`, `ADMIN`)
+- [x] List upcoming events (`GET /api/events`, paginated & sorted, past events excluded)
+- [x] Multi-filter event search (`GET /api/events/search`, DB-level query filtering)
+- [x] Event detail (`GET /api/events/:id`)
+- [x] Update event (`PUT /api/events/:id`, `ADMIN`, preserves booked seats)
+- [x] Delete event (`DELETE /api/events/:id`, `ADMIN`, blocks deletion when bookings exist)
+- [x] Atomic add seats (`POST /api/events/:id/add-seats`, `ADMIN`)
+- [x] Admin overview metrics (`GET /api/events/admin/stats`, `ADMIN`)
 
-### Phase 2 — Monorepo & Architecture Foundation
-- [x] Initialized Git repository on `main` branch with `.gitignore`, `.prettierrc`, `.prettierignore`
-- [x] Established `backend/` layered structure (`config`, `controllers`, `errors`, `middleware`, `repositories`, `routes`, `services`, `types`, `utils`, `validators`)
-- [x] Established `frontend/` initial Vite + React + TypeScript + Tailwind CSS v4 + TanStack Query + Axios + Vitest scaffold (no business features yet, per Prompt 1 rules)
-- [x] Configured GitHub Actions CI workflow (`.github/workflows/ci.yml`)
-- [x] Created `.env.example` and `.env.test.example` templates
+## Booking Engine Backend
+- [x] Atomic ticket booking (`POST /api/events/:id/book`) inside `prisma.$transaction` with conditional seat decrement
+- [x] Server-side `Prisma.Decimal` total calculation and `ticketPriceAtBooking` snapshot
+- [x] Prevent overselling, invalid ticket counts (0, negative, decimal), and past event bookings
+- [x] Personal booking history (`GET /api/bookings/me`, paginated, scoped to owner)
+- [x] Transactional booking cancellation (`POST /api/bookings/:id/cancel`) verifying ownership, event start time, single-cancellation guard, and seat restoration
 
-### Phase 3 — Database & Prisma
-- [x] Designed `backend/prisma/schema.prisma` (`User`, `Event`, `Booking`, enums, Decimal money fields, Timestamptz, foreign keys, indexes)
-- [x] Validated schema (`npx prisma validate`) and generated Prisma Client (`v6.19.3`)
-- [~] Connect to Supabase PostgreSQL, generate/apply initial SQL migrations (`prisma migrate dev`), add DB `CHECK` constraints migration, and verify live connectivity (blocked until user supplies `DATABASE_URL` and `DIRECT_URL`)
+## Frontend Application
+- [x] Design system tokens & reusable UI components (`Button`, `Input`, `Select`, `Badge`, `Card`, `Modal`, `ConfirmationDialog`, `Pagination`, `Skeleton`, `LoadingState`, `EmptyState`, `ErrorState`, `ToastContainer`)
+- [x] Registration & Login pages with React Hook Form + Zod validation and password visibility toggles
+- [x] Event discovery dashboard with search, category/venue/date/price/availability filters, sold-out/started disabled states, and pagination
+- [x] Event details page with quantity selector, display-only total, and booking confirmation
+- [x] My Bookings page with confirmation dialog before cancellation and live refresh
+- [x] Admin dashboard with overview metrics, event table, Create/Edit event forms, Add Seats modal, and Delete confirmation
+- [x] Protected routes (`/my-bookings`, `/admin/*`), `AccessDeniedPage`, and `NotFoundPage`
 
-### Phase 4 — Testing Foundation
-- [x] Configured Jest (`jest.config.cjs`), `ts-jest`, Supertest, and `tests/helpers/jest.setup.ts`
-- [x] Configured Vitest + React Testing Library + `@testing-library/jest-dom` on frontend
-- [x] Authored TDD tests for registration, login, JWT verification, and RBAC (`USER` vs `ADMIN`) and verified RED state before implementation
-- [~] Authored PostgreSQL integration test (`tests/integration/auth.integration.test.ts`); execution pending isolated `TEST_DATABASE_URL`
-
-### Phase 5 — Authentication Implementation
-- [x] Implemented `POST /api/auth/register`, `POST /api/auth/login`, `GET /api/auth/me`, and `GET /api/health`
-- [x] Implemented `BcryptPasswordHasher`, `JwtTokenService`, `normalizeEmail`, `PrismaUserRepository`, `AuthService`, `AuthController`, `authenticate`, and `authorizeRoles`
-- [x] Verified all 4 backend unit/Supertest suites (30/30 tests) pass
-
-### Phase 6 — Documentation & AI Craftsmanship Artifacts
-- [x] Created `docs/ARCHITECTURE.md`, `docs/DATABASE_DESIGN.md`, `docs/API_CONTRACT.md`, `docs/SETUP_AND_TESTING.md`
-- [x] Created `README.md` with `My AI Usage` section
-- [x] Created `docs/PROJECT_CONTEXT.md` and `docs/IMPLEMENTATION_STATUS.md`
-- [x] Preserved complete, unedited AI session transcript in `prompts/`
-
-### Phase 7 — Quality Verification
-- [x] Backend `tsc --noEmit`, `eslint .`, `prettier --check`, `npm run test:unit` (30/30), and `npm run build` passed
-- [x] Frontend `tsc -b --noEmit`, `eslint .`, `prettier --check`, `vitest run` (1/1), and `vite build` passed
-- [ ] Run `npm run test:integration` against isolated Supabase test DB (pending `TEST_DATABASE_URL`)
-
----
-
-## Master Prompts 2 & 3 — Upcoming Scope
-- [ ] Event CRUD & search endpoints (`POST/GET/PUT/DELETE /api/events`, `GET /api/events/search`)
-- [ ] Transactional booking & cancellation (`POST /api/events/:id/book`, `POST /api/events/:id/add-seats`, `GET /api/bookings/me`, `POST /api/bookings/:id/cancel`) + concurrency tests
-- [ ] Frontend user flows (auth, event discovery/filtering, booking, booking history, cancellation, admin management)
-- [ ] Production deployment to Render (backend) and Vercel (frontend)
+## Database, Testing, Docs & Deployment
+- [x] Prisma schema (`User`, `Event`, `Booking`), client generation (`v6.19.3`), SQL check constraints file, and env-driven `prisma/seed.ts`
+- [x] Backend unit & Supertest HTTP suites (`8` suites, `62` tests passing)
+- [x] Frontend Vitest + React Testing Library suites (`4` files, `10` tests passing)
+- [x] OpenAPI 3.0.3 spec (`docs/openapi.yaml`) and updated documentation (`API_DOCUMENTATION.md`, `TESTING_GUIDE.md`, `ARCHITECTURE_DECISIONS.md`)
+- [~] Live Supabase PostgreSQL connection, initial `prisma migrate dev` SQL migration, and `npm run test:integration` concurrency execution (pending user-provided Supabase URLs)
+- [ ] Live full-stack E2E verification with running Supabase database (Master Prompt 3)
+- [ ] Production deployment to Render (backend) and Vercel (frontend) (Master Prompt 3)
