@@ -12,6 +12,7 @@ export function createAuthRouter(
 
   router.post('/register', validateRequest({ body: registerBodySchema }), authController.register);
   router.post('/login', validateRequest({ body: loginBodySchema }), authController.login);
+  router.post('/logout', authController.logout);
   router.get('/me', authMiddleware.authenticate, authController.me);
 
   return router;

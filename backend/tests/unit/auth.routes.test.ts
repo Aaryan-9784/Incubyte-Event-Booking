@@ -260,6 +260,50 @@ describe('Authentication & Authorization HTTP Endpoints', () => {
     });
   });
 
+  describe('HttpOnly Cookie Authentication & CSRF Protection', () => {
+    it('sets HttpOnly cookies on login, enforces CSRF on cookie mutations, and clears on logout', async () => {
+      const agent = request.agent(app);
+      const loginRes = await agent.post('/api/auth/login').send({
+        email: ADMIN_USER_FIXTURE.email,
+        password: ADMIN_USER_FIXTURE.password,
+      });
+
+      expect(loginRes.status).toBe(200);
+      const setCookies = loginRes.headers['set-cookie'];
+      expect(Array.isArray(setCookies)).toBe(true);
+      const joined = (setCookies as unknown as string[]).join(';');
+      expect(joined).toContain('access_token=');
+      expect(joined).toContain('HttpOnly');
+      expect(joined).toContain('csrf_token=');
+
+      const loginBody = asSuccessBody<AuthResult & { csrfToken: string }>(loginRes);
+      expect(loginBody.data.csrfToken).toEqual(expect.any(String));
+
+      // Safe GET via HttpOnly cookie succeeds without X-CSRF-Token
+      const meRes = await agent.get('/api/auth/me');
+      expect(meRes.status).toBe(200);
+
+      // Mutating POST via cookie WITHOUT X-CSRF-Token is blocked with 403
+      const noCsrfRes = await agent.post('/api/test-protected/events').send({});
+      expect(noCsrfRes.status).toBe(403);
+      expect(asErrorBody(noCsrfRes).error.code).toBe('CSRF_TOKEN_INVALID');
+
+      // Mutating POST via cookie WITH matching X-CSRF-Token succeeds
+      const withCsrfRes = await agent
+        .post('/api/test-protected/events')
+        .set('X-CSRF-Token', loginBody.data.csrfToken)
+        .send({});
+      expect(withCsrfRes.status).toBe(201);
+
+      // Logout clears cookies and subsequent /me fails with 401
+      const logoutRes = await agent.post('/api/auth/logout');
+      expect(logoutRes.status).toBe(200);
+
+      const afterLogoutMe = await agent.get('/api/auth/me');
+      expect(afterLogoutMe.status).toBe(401);
+    });
+  });
+
   describe('Health & Error Handler Baseline', () => {
     it('returns 200 OK for GET /api/health', async () => {
       const response = await request(app).get('/api/health');
