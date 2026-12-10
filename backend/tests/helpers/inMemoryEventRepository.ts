@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { ConflictError, NotFoundError } from '../../src/errors/AppError';
 import {
   CreateEventRepoData,
   IEventRepository,
@@ -113,12 +114,27 @@ export class InMemoryEventRepository implements IEventRepository {
   update(id: string, data: UpdateEventRepoData): Promise<EventRecord> {
     const index = this.events.findIndex((event) => event.id === id);
     if (index === -1) {
-      throw new Error(`Event ${id} not found`);
+      throw new NotFoundError('Event not found', 'EVENT_NOT_FOUND');
     }
     const current = this.events[index];
+    let nextAvailableSeats = current.availableSeats;
+    if (data.totalSeats !== undefined) {
+      const bookedSeats = current.totalSeats - current.availableSeats;
+      if (data.totalSeats < bookedSeats) {
+        throw new ConflictError(
+          `Cannot reduce totalSeats below already booked seats (${String(bookedSeats)})`,
+          'INVALID_SEAT_MODIFICATION',
+        );
+      }
+      nextAvailableSeats = data.totalSeats - bookedSeats;
+    } else if (data.availableSeats !== undefined) {
+      nextAvailableSeats = data.availableSeats;
+    }
+
     const updated: EventRecord = {
       ...current,
       ...data,
+      availableSeats: nextAvailableSeats,
       updatedAt: new Date(),
     };
     this.events[index] = updated;

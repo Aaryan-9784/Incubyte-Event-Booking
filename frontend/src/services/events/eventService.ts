@@ -13,8 +13,16 @@ function buildSearchParams(filters: EventSearchFilters): Record<string, string> 
   if (filters.name?.trim()) params.name = filters.name.trim();
   if (filters.venue?.trim()) params.venue = filters.venue.trim();
   if (filters.category) params.category = filters.category;
-  if (filters.fromDate) params.fromDate = new Date(filters.fromDate).toISOString();
-  if (filters.toDate) params.toDate = new Date(filters.toDate).toISOString();
+  if (filters.fromDate) {
+    params.fromDate = /^\d{4}-\d{2}-\d{2}$/.test(filters.fromDate)
+      ? `${filters.fromDate}T00:00:00.000Z`
+      : new Date(filters.fromDate).toISOString();
+  }
+  if (filters.toDate) {
+    params.toDate = /^\d{4}-\d{2}-\d{2}$/.test(filters.toDate)
+      ? `${filters.toDate}T23:59:59.999Z`
+      : new Date(filters.toDate).toISOString();
+  }
   if (filters.minPrice !== undefined && filters.minPrice !== '') {
     params.minPrice = filters.minPrice;
   }
@@ -22,6 +30,7 @@ function buildSearchParams(filters: EventSearchFilters): Record<string, string> 
     params.maxPrice = filters.maxPrice;
   }
   if (filters.availableOnly) params.availableOnly = 'true';
+  if (filters.includePast) params.includePast = 'true';
   if (filters.page !== undefined) params.page = String(filters.page);
   if (filters.limit !== undefined) params.limit = String(filters.limit);
   if (filters.sortBy) params.sortBy = filters.sortBy;

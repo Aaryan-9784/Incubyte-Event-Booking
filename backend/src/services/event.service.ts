@@ -137,15 +137,7 @@ export class EventService {
       if (!Number.isInteger(input.totalSeats) || input.totalSeats <= 0) {
         throw new ValidationError('Total seats must be a positive integer');
       }
-      const bookedSeats = existing.totalSeats - existing.availableSeats;
-      if (input.totalSeats < bookedSeats) {
-        throw new ConflictError(
-          `Cannot reduce totalSeats below already booked seats (${String(bookedSeats)})`,
-          'INVALID_SEAT_MODIFICATION',
-        );
-      }
       repoData.totalSeats = input.totalSeats;
-      repoData.availableSeats = input.totalSeats - bookedSeats;
     }
 
     if (input.name !== undefined) repoData.name = input.name.trim();

@@ -59,6 +59,7 @@ export interface EventSearchFilters {
   minPrice?: string;
   maxPrice?: string;
   availableOnly?: boolean;
+  includePast?: boolean;
   page?: number;
   limit?: number;
   sortBy?: EventSortField;

@@ -22,6 +22,7 @@ export function AdminEventsPage() {
   const [page, setPage] = useState(1);
   const { data, isLoading, isError, error, refetch } = useEventsQuery({
     name: searchTerm,
+    includePast: true,
     page,
     limit: 10,
     sortBy: 'eventDateTime',

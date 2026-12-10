@@ -20,7 +20,8 @@ function hasActiveFilters(filters: EventSearchFilters): boolean {
     filters.toDate ||
     filters.minPrice ||
     filters.maxPrice ||
-    filters.availableOnly,
+    filters.availableOnly ||
+    filters.includePast,
   );
 }
 
