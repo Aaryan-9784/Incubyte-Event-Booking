@@ -68,7 +68,7 @@
 ## 4. Backend PostgreSQL Integration & Concurrency Test Results
 
 - **Status**: **PASSED** (`2` suites passed / `2` total, `5` tests passed / `5` total, `0` failed, `0` skipped, `0` pending)
-- **Duration**: `36.062 s`
+- **Duration**: `149.548 s`
 - **Target Schema**: Isolated PostgreSQL schema `event_booking_test` verified by `assertSafeTestDatabase()` before every `deleteMany()`.
 
 | Test Suite                                                    | Status | Passed | Failed | Scope Covered                                                                                                         |
@@ -81,7 +81,7 @@
 ## 5. Frontend Test Results (Vitest + React Testing Library)
 
 - **Status**: **PASSED** (`5` test files passed / `5` total, `20` tests passed / `20` total, `0` failed, `0` skipped, `0` pending)
-- **Duration**: `6.26 s`
+- **Duration**: `11.90 s`
 
 | Test File                                      | Status | Passed | Failed | Scope Covered                                                                                                                            |
 | ---------------------------------------------- | ------ | -----: | -----: | ---------------------------------------------------------------------------------------------------------------------------------------- |

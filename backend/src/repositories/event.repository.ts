@@ -183,51 +183,54 @@ export class PrismaEventRepository implements IEventRepository {
   }
 
   async update(id: string, data: UpdateEventRepoData): Promise<EventRecord> {
-    return this.prisma.$transaction(async (tx) => {
-      const lockedRows = await tx.$queryRaw<
-        Array<{ id: string; total_seats: number; available_seats: number }>
-      >`
+    return this.prisma.$transaction(
+      async (tx) => {
+        const lockedRows = await tx.$queryRaw<
+          Array<{ id: string; total_seats: number; available_seats: number }>
+        >`
         SELECT id, total_seats, available_seats
         FROM events
         WHERE id = ${id}::uuid
         FOR UPDATE
       `;
 
-      if (lockedRows.length === 0) {
-        throw new NotFoundError('Event not found', 'EVENT_NOT_FOUND');
-      }
-
-      let nextAvailableSeats = data.availableSeats;
-      if (data.totalSeats !== undefined) {
-        const current = lockedRows[0];
-        const bookedSeats = current.total_seats - current.available_seats;
-        if (data.totalSeats < bookedSeats) {
-          throw new ConflictError(
-            `Cannot reduce totalSeats below already booked seats (${String(bookedSeats)})`,
-            'INVALID_SEAT_MODIFICATION',
-          );
+        if (lockedRows.length === 0) {
+          throw new NotFoundError('Event not found', 'EVENT_NOT_FOUND');
         }
-        nextAvailableSeats = data.totalSeats - bookedSeats;
-      }
 
-      const updated = await tx.event.update({
-        where: { id },
-        data: {
-          ...(data.eventCode !== undefined ? { eventCode: data.eventCode } : {}),
-          ...(data.name !== undefined ? { name: data.name } : {}),
-          ...(data.description !== undefined ? { description: data.description } : {}),
-          ...(data.venue !== undefined ? { venue: data.venue } : {}),
-          ...(data.category !== undefined ? { category: data.category } : {}),
-          ...(data.eventDateTime !== undefined ? { eventDateTime: data.eventDateTime } : {}),
-          ...(data.ticketPrice !== undefined
-            ? { ticketPrice: new Prisma.Decimal(data.ticketPrice) }
-            : {}),
-          ...(data.totalSeats !== undefined ? { totalSeats: data.totalSeats } : {}),
-          ...(nextAvailableSeats !== undefined ? { availableSeats: nextAvailableSeats } : {}),
-        },
-      });
-      return mapPrismaEvent(updated);
-    });
+        let nextAvailableSeats = data.availableSeats;
+        if (data.totalSeats !== undefined) {
+          const current = lockedRows[0];
+          const bookedSeats = current.total_seats - current.available_seats;
+          if (data.totalSeats < bookedSeats) {
+            throw new ConflictError(
+              `Cannot reduce totalSeats below already booked seats (${String(bookedSeats)})`,
+              'INVALID_SEAT_MODIFICATION',
+            );
+          }
+          nextAvailableSeats = data.totalSeats - bookedSeats;
+        }
+
+        const updated = await tx.event.update({
+          where: { id },
+          data: {
+            ...(data.eventCode !== undefined ? { eventCode: data.eventCode } : {}),
+            ...(data.name !== undefined ? { name: data.name } : {}),
+            ...(data.description !== undefined ? { description: data.description } : {}),
+            ...(data.venue !== undefined ? { venue: data.venue } : {}),
+            ...(data.category !== undefined ? { category: data.category } : {}),
+            ...(data.eventDateTime !== undefined ? { eventDateTime: data.eventDateTime } : {}),
+            ...(data.ticketPrice !== undefined
+              ? { ticketPrice: new Prisma.Decimal(data.ticketPrice) }
+              : {}),
+            ...(data.totalSeats !== undefined ? { totalSeats: data.totalSeats } : {}),
+            ...(nextAvailableSeats !== undefined ? { availableSeats: nextAvailableSeats } : {}),
+          },
+        });
+        return mapPrismaEvent(updated);
+      },
+      { maxWait: 10000, timeout: 15000 },
+    );
   }
 
   async delete(id: string): Promise<void> {

@@ -45,6 +45,11 @@ interface CancelledBookingRow {
   updated_at: Date;
 }
 
+const INTERACTIVE_TX_OPTIONS = {
+  maxWait: 10000,
+  timeout: 15000,
+};
+
 export class PrismaBookingRepository implements IBookingRepository {
   private readonly prisma: PrismaClient;
 
@@ -122,7 +127,7 @@ export class PrismaBookingRepository implements IBookingRepository {
           totalSeats: eventRow.total_seats,
         },
       };
-    });
+    }, INTERACTIVE_TX_OPTIONS);
   }
 
   async findByUserId(
@@ -257,6 +262,6 @@ export class PrismaBookingRepository implements IBookingRepository {
         },
         restoredSeats: existing.tickets,
       };
-    });
+    }, INTERACTIVE_TX_OPTIONS);
   }
 }

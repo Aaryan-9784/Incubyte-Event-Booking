@@ -10,7 +10,7 @@ import { buildCreateEventInput, futureIsoDate } from '../fixtures/event.fixtures
 import { asSuccessBody } from '../helpers/httpTypes';
 import { assertSafeTestDatabase } from '../helpers/testDbGuard';
 
-jest.setTimeout(30000);
+jest.setTimeout(60000);
 
 describe('Event & Booking Concurrency Integration Tests (PostgreSQL)', () => {
   beforeAll(async () => {

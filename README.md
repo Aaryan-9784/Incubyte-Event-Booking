@@ -137,6 +137,7 @@ _(Automated browser screenshots were not bundled because Chrome remote debugging
 
 ## Documentation Index
 
+- [Submission Checklist & Evidence](docs/SUBMISSION_CHECKLIST.md)
 - [Automated Test Report](test-report/TEST_REPORT.md)
 - [API Documentation](docs/API_DOCUMENTATION.md) & [OpenAPI 3.0.3 Spec](docs/openapi.yaml)
 - [API Contract](docs/API_CONTRACT.md)

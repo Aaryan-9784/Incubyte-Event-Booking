@@ -50,8 +50,6 @@ jobs:
           DIRECT_URL: postgresql://user:pass@localhost:5432/ci_dummy
 
       - name: Run integration tests (when TEST_DATABASE_URL is configured)
-        if: ${{ secrets.TEST_DATABASE_URL != '' }}
-        run: npm run test:integration
         env:
           NODE_ENV: test
           JWT_SECRET: ci-test-jwt-secret-must-be-at-least-32-chars
@@ -59,6 +57,12 @@ jobs:
           DATABASE_URL: ${{ secrets.TEST_DATABASE_URL }}
           DIRECT_URL: ${{ secrets.TEST_DATABASE_URL }}
           TEST_DATABASE_URL: ${{ secrets.TEST_DATABASE_URL }}
+        run: |
+          if [ -n "$TEST_DATABASE_URL" ]; then
+            npm run test:integration
+          else
+            echo "Skipping integration tests: TEST_DATABASE_URL secret is not configured in GitHub Actions."
+          fi
 
       - name: Build TypeScript
         run: npm run build
