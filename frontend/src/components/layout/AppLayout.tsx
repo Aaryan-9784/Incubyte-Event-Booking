@@ -21,7 +21,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
         isFullscreenAuth ? 'min-h-dvh bg-white' : 'min-h-screen bg-[#F8F7F8]'
       }`}
     >
-      <Navbar />
+      {!isFullscreenAuth && <Navbar />}
       <main
         className={
           isFullscreenAuth

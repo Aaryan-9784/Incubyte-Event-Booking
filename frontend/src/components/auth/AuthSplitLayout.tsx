@@ -1,4 +1,5 @@
 import { ReactNode } from 'react';
+import { ArrowLeft } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { BrandLogo } from '../brand/BrandLogo';
 
@@ -24,7 +25,7 @@ export function AuthSplitLayout({
   children,
 }: AuthSplitLayoutProps) {
   return (
-    <div className="animate-fade-up grid w-full flex-1 grid-cols-1 lg:min-h-[calc(100dvh-4rem)] lg:grid-cols-12">
+    <div className="animate-fade-up grid w-full flex-1 grid-cols-1 lg:h-dvh lg:overflow-hidden lg:grid-cols-12">
       {/* Left Architectural Deep Maroon Showcase */}
       <aside className="relative hidden flex-col justify-between overflow-hidden bg-linear-to-br from-[#6A1931] via-[#4A1024] to-[#2B0A16] px-10 py-10 text-white lg:col-span-5 lg:flex xl:px-12">
         {/* Geometric architectural background motif */}
@@ -103,6 +104,21 @@ export function AuthSplitLayout({
           aria-hidden="true"
           className="pointer-events-none absolute top-0 right-0 h-56 w-56 rounded-bl-full bg-[#F8EDF1]/55"
         />
+
+        {/* Top navigation row inside standalone auth screen */}
+        <div className="relative mb-6 flex w-full max-w-[430px] items-center justify-between lg:absolute lg:top-6 lg:right-8 lg:left-8 lg:mb-0 lg:w-auto lg:max-w-none">
+          <Link to="/" className="inline-flex lg:hidden">
+            <BrandLogo variant="horizontal" theme="maroon" size="sm" />
+          </Link>
+          <Link
+            to="/"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-[#EAE2E5] bg-white/90 px-3 py-1.5 text-xs font-semibold text-[#766A70] shadow-2xs transition-colors hover:border-[#922D4D]/40 hover:bg-[#F8EDF1] hover:text-[#701C35] lg:ml-auto"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+            Back to Home
+          </Link>
+        </div>
+
         <div className="relative w-full max-w-[430px]">{children}</div>
       </section>
     </div>
