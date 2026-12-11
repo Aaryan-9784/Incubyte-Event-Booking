@@ -325,5 +325,19 @@ describe('Authentication & Authorization HTTP Endpoints', () => {
     it('handles errorHandler reference cleanly', () => {
       expect(typeof errorHandler).toBe('function');
     });
+
+    it('allows configured CORS origin and omits CORS headers for unapproved origins', async () => {
+      const allowedRes = await request(app)
+        .get('/api/health')
+        .set('Origin', 'http://localhost:5173');
+      expect(allowedRes.status).toBe(200);
+      expect(allowedRes.headers['access-control-allow-origin']).toBe('http://localhost:5173');
+      expect(allowedRes.headers['access-control-allow-credentials']).toBe('true');
+
+      const blockedRes = await request(app)
+        .get('/api/health')
+        .set('Origin', 'https://untrusted.example.com');
+      expect(blockedRes.headers['access-control-allow-origin']).toBeUndefined();
+    });
   });
 });

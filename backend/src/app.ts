@@ -73,15 +73,42 @@ export function createApp(deps: AppDependencies = {}): Express {
     throw new Error('Failed to initialize application dependencies');
   }
 
+  app.set('trust proxy', 1);
   app.use(helmet());
   app.use(
     cors({
-      origin: env.FRONTEND_URL,
+      origin: (requestOrigin, callback) => {
+        if (!requestOrigin) {
+          callback(null, true);
+          return;
+        }
+        const normalized = requestOrigin.replace(/\/+$/, '');
+        if (env.ALLOWED_ORIGINS.includes(normalized)) {
+          callback(null, true);
+          return;
+        }
+        callback(null, false);
+      },
       credentials: true,
     }),
   );
   app.use(express.json({ limit: '100kb' }));
   app.use(requestLogger);
+
+  const apiRateLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: env.NODE_ENV === 'test' ? 5000 : 300,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: {
+      success: false,
+      message: 'Too many requests, please try again later',
+      error: {
+        code: 'RATE_LIMIT_EXCEEDED',
+        message: 'Too many requests, please try again later',
+      },
+    },
+  });
 
   const authRateLimiter = rateLimit({
     windowMs: 15 * 60 * 1000,
@@ -98,6 +125,7 @@ export function createApp(deps: AppDependencies = {}): Express {
     },
   });
 
+  app.use('/api', apiRateLimiter);
   app.use('/api/health', createHealthRouter());
   app.use('/api/auth', authRateLimiter, createAuthRouter(authController, authMiddleware));
   app.use('/api/events', createEventRouter(eventController, authMiddleware));

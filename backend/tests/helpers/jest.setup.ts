@@ -1,8 +1,8 @@
 import dotenv from 'dotenv';
 import path from 'node:path';
 
-// Load isolated test configuration (.env.test) if present before applying unit-test defaults
-dotenv.config({ path: path.resolve(process.cwd(), '.env.test') });
+// Load isolated test configuration (.env.test) with override: true before PrismaClient initializes
+dotenv.config({ path: path.resolve(process.cwd(), '.env.test'), override: true });
 
 process.env.NODE_ENV = 'test';
 process.env.DATABASE_URL =

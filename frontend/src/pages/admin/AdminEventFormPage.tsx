@@ -17,7 +17,7 @@ import {
 import { useToast } from '../../hooks/useToast';
 import { EventFormValues, eventFormSchema } from '../../schemas/event.schema';
 import { getApiErrorMessage } from '../../services/api/apiClient';
-import { EVENT_CATEGORIES } from '../../types/event';
+import { EVENT_CATEGORIES, UpdateEventPayload } from '../../types/event';
 import { formatCategoryLabel, toDatetimeLocalValue } from '../../utils/format';
 
 const categoryOptions = EVENT_CATEGORIES.map((category) => ({
@@ -40,7 +40,7 @@ export function AdminEventFormPage() {
     register,
     handleSubmit,
     reset,
-    formState: { errors, isSubmitting },
+    formState: { errors, isSubmitting, dirtyFields },
   } = useForm<EventFormValues>({
     resolver: zodResolver(eventFormSchema),
     defaultValues: {
@@ -85,19 +85,23 @@ export function AdminEventFormPage() {
 
   const onSubmit = async (values: EventFormValues) => {
     setServerError(null);
-    const isoDateTime = new Date(values.eventDateTime).toISOString();
 
     try {
-      if (isEditing) {
-        await updateMutation.mutateAsync({
-          ...values,
-          eventDateTime: isoDateTime,
-        });
+      if (isEditing && existingEvent) {
+        const initialDateValue = toDatetimeLocalValue(existingEvent.eventDateTime);
+        const dateChanged =
+          Boolean(dirtyFields.eventDateTime) || values.eventDateTime !== initialDateValue;
+        const { eventDateTime, ...restFields } = values;
+        const updatePayload: UpdateEventPayload = dateChanged
+          ? { ...restFields, eventDateTime: new Date(eventDateTime).toISOString() }
+          : restFields;
+
+        await updateMutation.mutateAsync(updatePayload);
         showToast({ variant: 'success', title: 'Event updated successfully' });
       } else {
         await createMutation.mutateAsync({
           ...values,
-          eventDateTime: isoDateTime,
+          eventDateTime: new Date(values.eventDateTime).toISOString(),
         });
         showToast({ variant: 'success', title: 'Event created successfully' });
       }

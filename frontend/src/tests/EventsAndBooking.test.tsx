@@ -56,6 +56,37 @@ describe('User Event Discovery, Booking & My Bookings Flows', () => {
     });
   });
 
+  it('supports sorting events by date, price, and name in ascending or descending order', async () => {
+    const user = userEvent.setup();
+    const listSpy = vi.spyOn(eventService, 'listUpcoming').mockResolvedValue({
+      items: [makeFutureEvent()],
+      pagination: {
+        page: 1,
+        limit: 9,
+        totalItems: 1,
+        totalPages: 1,
+        hasNextPage: false,
+        hasPreviousPage: false,
+      },
+    });
+
+    renderWithProviders(undefined, { initialEntries: ['/events'] });
+
+    await screen.findByText('Craftsmanship Conference 2027');
+
+    const sortSelect = screen.getByLabelText(/Sort by/i);
+    await user.selectOptions(sortSelect, 'ticketPrice:desc');
+
+    await waitFor(() => {
+      expect(listSpy).toHaveBeenCalledWith(1, 9, 'ticketPrice', 'desc');
+    });
+
+    await user.selectOptions(sortSelect, 'name:asc');
+    await waitFor(() => {
+      expect(listSpy).toHaveBeenCalledWith(1, 9, 'name', 'asc');
+    });
+  });
+
   it('calculates display total and confirms booking on Event Detail page', async () => {
     const user = userEvent.setup();
     const event = makeFutureEvent({ ticketPrice: '500.00', availableSeats: 5 });

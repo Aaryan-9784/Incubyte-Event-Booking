@@ -4,26 +4,22 @@ import { createApp } from '../../src/app';
 import { prisma } from '../../src/config/database';
 import { AuthResult } from '../../src/types/auth.types';
 import { BookingResponseDto } from '../../src/types/booking.types';
-import { EventRecord } from '../../src/types/event.types';
+import { EventRecord, PaginatedResult } from '../../src/types/event.types';
 import { ADMIN_USER_FIXTURE, SECOND_USER_INPUT, VALID_USER_INPUT } from '../fixtures/auth.fixtures';
 import { buildCreateEventInput, futureIsoDate } from '../fixtures/event.fixtures';
 import { asSuccessBody } from '../helpers/httpTypes';
-
-const testDbUrl = process.env.TEST_DATABASE_URL;
+import { assertSafeTestDatabase } from '../helpers/testDbGuard';
 
 jest.setTimeout(30000);
 
 describe('Event & Booking Concurrency Integration Tests (PostgreSQL)', () => {
   beforeAll(async () => {
-    if (!testDbUrl) {
-      throw new Error(
-        'TEST_DATABASE_URL is not configured. Refusing to run integration tests without an isolated test database.',
-      );
-    }
+    assertSafeTestDatabase();
     await prisma.$connect();
   });
 
   beforeEach(async () => {
+    assertSafeTestDatabase();
     await prisma.booking.deleteMany();
     await prisma.event.deleteMany();
     await prisma.user.deleteMany();
@@ -239,5 +235,43 @@ describe('Event & Booking Concurrency Integration Tests (PostgreSQL)', () => {
       .delete(`/api/events/${eventId}`)
       .set('Authorization', `Bearer ${adminToken}`);
     expect(delRes.status).toBe(409);
+
+    // Insufficient-seat booking (> 24 available) must be rejected with 409
+    const oversellRes = await request(app)
+      .post(`/api/events/${eventId}/book`)
+      .set('Authorization', `Bearer ${userToken}`)
+      .send({ tickets: 25 });
+    expect(oversellRes.status).toBe(409);
+
+    // Listing upcoming events returns the created event from PostgreSQL
+    const listRes = await request(app).get('/api/events?page=1&limit=10');
+    expect(listRes.status).toBe(200);
+    expect(asSuccessBody<PaginatedResult<EventRecord>>(listRes).data.items).toHaveLength(1);
+
+    // GET /api/bookings/me returns the user's booking
+    const myBookingsRes = await request(app)
+      .get('/api/bookings/me')
+      .set('Authorization', `Bearer ${userToken}`);
+    expect(myBookingsRes.status).toBe(200);
+    expect(
+      asSuccessBody<PaginatedResult<BookingResponseDto>>(myBookingsRes).data.items,
+    ).toHaveLength(1);
+
+    // Deleting an unbooked event succeeds with 200
+    const unbookedEventRes = await request(app)
+      .post('/api/events')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send(
+        buildCreateEventInput({
+          eventCode: 'PG-DEL-OK',
+          totalSeats: 20,
+          eventDateTime: futureIsoDate(20),
+        }),
+      );
+    const unbookedId = asSuccessBody<EventRecord>(unbookedEventRes).data.id;
+    const delUnbookedRes = await request(app)
+      .delete(`/api/events/${unbookedId}`)
+      .set('Authorization', `Bearer ${adminToken}`);
+    expect(delUnbookedRes.status).toBe(200);
   });
 });

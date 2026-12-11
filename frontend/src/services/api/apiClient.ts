@@ -1,8 +1,9 @@
 import axios, { AxiosError } from 'axios';
 import { ApiErrorResponse } from '../../types/api';
 
-const baseURL =
-  (import.meta.env.VITE_API_BASE_URL as string | undefined) ?? 'http://localhost:5000/api';
+const rawBaseURL =
+  (import.meta.env.VITE_API_BASE_URL as string | undefined)?.trim() || 'http://localhost:5000/api';
+const baseURL = rawBaseURL.replace(/\/+$/, '');
 
 // In-memory CSRF token only (never persisted to localStorage)
 let inMemoryCsrfToken: string | null = null;

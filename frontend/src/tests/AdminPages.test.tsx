@@ -45,7 +45,7 @@ describe('Admin Dashboard & Event Form', () => {
   it('validates and submits new event form', async () => {
     const user = userEvent.setup();
     const createSpy = vi.spyOn(eventService, 'create').mockResolvedValue(makeFutureEvent());
-    vi.spyOn(eventService, 'listUpcoming').mockResolvedValue({
+    vi.spyOn(eventService, 'search').mockResolvedValue({
       items: [makeFutureEvent()],
       pagination: {
         page: 1,
@@ -122,5 +122,76 @@ describe('Admin Dashboard & Event Form', () => {
     await waitFor(() => {
       expect(deleteSpy).toHaveBeenCalledWith(existing.id);
     });
+  });
+
+  it('omits eventDateTime when editing a started event without changing date, and includes it when changed', async () => {
+    const user = userEvent.setup();
+    const pastDate = new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString();
+    const startedEvent = makeFutureEvent({
+      id: '22222222-2222-4222-8222-222222222222',
+      eventDateTime: pastDate,
+    });
+
+    vi.spyOn(eventService, 'getById').mockResolvedValue(startedEvent);
+    vi.spyOn(eventService, 'search').mockResolvedValue({
+      items: [startedEvent],
+      pagination: {
+        page: 1,
+        limit: 10,
+        totalItems: 1,
+        totalPages: 1,
+        hasNextPage: false,
+        hasPreviousPage: false,
+      },
+    });
+    const updateSpy = vi.spyOn(eventService, 'update').mockResolvedValue({
+      ...startedEvent,
+      name: 'Updated Started Event',
+    });
+
+    renderWithProviders(undefined, { initialEntries: [`/admin/events/${startedEvent.id}/edit`] });
+
+    const nameInput = await screen.findByLabelText(/Event Name/i);
+    await user.clear(nameInput);
+    await user.type(nameInput, 'Updated Started Event');
+    await user.click(screen.getByRole('button', { name: /Save Changes/i }));
+
+    await waitFor(() => {
+      expect(updateSpy).toHaveBeenCalledTimes(1);
+    });
+    const firstPayload = updateSpy.mock.calls[0][1];
+    expect(firstPayload.name).toBe('Updated Started Event');
+    expect('eventDateTime' in firstPayload).toBe(false);
+  });
+
+  it('includes eventDateTime on update when the user explicitly modifies the event date', async () => {
+    const user = userEvent.setup();
+    const existing = makeFutureEvent();
+
+    vi.spyOn(eventService, 'getById').mockResolvedValue(existing);
+    vi.spyOn(eventService, 'search').mockResolvedValue({
+      items: [existing],
+      pagination: {
+        page: 1,
+        limit: 10,
+        totalItems: 1,
+        totalPages: 1,
+        hasNextPage: false,
+        hasPreviousPage: false,
+      },
+    });
+    const updateSpy = vi.spyOn(eventService, 'update').mockResolvedValue(existing);
+
+    renderWithProviders(undefined, { initialEntries: [`/admin/events/${existing.id}/edit`] });
+    const dateInput = await screen.findByLabelText(/Date & Time/i);
+    await user.clear(dateInput);
+    await user.type(dateInput, '2028-03-10T14:00');
+    await user.click(screen.getByRole('button', { name: /Save Changes/i }));
+
+    await waitFor(() => {
+      expect(updateSpy).toHaveBeenCalledTimes(1);
+    });
+    const payload = updateSpy.mock.calls[0][1];
+    expect(payload.eventDateTime).toEqual(expect.any(String));
   });
 });
