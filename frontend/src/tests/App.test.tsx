@@ -53,4 +53,38 @@ describe('App routing & protected routes', () => {
     });
     expect(screen.queryByRole('link', { name: /Admin Dashboard/i })).not.toBeInTheDocument();
   });
+
+  it('redirects unauthenticated visitors from / to /login', async () => {
+    vi.spyOn(authService, 'getMe').mockRejectedValue(new Error('Unauthorized'));
+
+    renderWithProviders(undefined, { initialEntries: ['/'] });
+
+    expect(
+      await screen.findByRole('heading', { name: /Sign in to your account/i }),
+    ).toBeInTheDocument();
+  });
+
+  it('redirects authenticated visitors from / to /events', async () => {
+    vi.spyOn(authService, 'getMe').mockResolvedValue({
+      user: MOCK_USER,
+      csrfToken: 'csrf-123',
+    });
+    vi.spyOn(eventService, 'listUpcoming').mockResolvedValue({
+      items: [makeFutureEvent()],
+      pagination: {
+        page: 1,
+        limit: 9,
+        totalItems: 1,
+        totalPages: 1,
+        hasNextPage: false,
+        hasPreviousPage: false,
+      },
+    });
+
+    renderWithProviders(undefined, { initialEntries: ['/'] });
+
+    expect(
+      await screen.findByRole('heading', { name: /Craftsmanship Conference 2027/i }),
+    ).toBeInTheDocument();
+  });
 });

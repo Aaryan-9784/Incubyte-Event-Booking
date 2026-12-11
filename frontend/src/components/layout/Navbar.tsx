@@ -15,7 +15,7 @@ export function Navbar() {
   const handleLogout = async () => {
     await logout();
     showToast({ variant: 'info', title: 'Signed out', description: 'Your session has ended.' });
-    void navigate('/events');
+    void navigate('/login');
   };
 
   const navLinkClass = ({ isActive }: { isActive: boolean }) =>
@@ -29,7 +29,7 @@ export function Navbar() {
     <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/95 backdrop-blur-xs">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
         <div className="flex items-center gap-6">
-          <Link to="/events" className="flex items-center gap-2.5 text-slate-900">
+          <Link to="/" className="flex items-center gap-2.5 text-slate-900">
             <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-blue-600 text-white shadow-xs">
               <Ticket className="h-5 w-5" aria-hidden="true" />
             </span>
