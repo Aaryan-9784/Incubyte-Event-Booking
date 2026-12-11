@@ -1,0 +1,124 @@
+# Automated Test & Build Verification Report
+
+**Execution Timestamp**: `2026-12-11` (`15:08 IST` / `09:38 UTC`)  
+**Repository**: `incubyte-event-booking` (`main` branch + local pre-commit hardening)
+
+---
+
+## 1. Environment & Tool Versions
+
+- **Operating System**: Windows (`win32`, `x64`)
+- **Node.js**: `v24.19.0`
+- **npm**: `11.17.0`
+- **Prisma CLI / Client**: `6.19.3`
+- **Backend TypeScript**: `5.9.3`
+- **Jest**: `29.7.0`
+- **Vitest**: `3.2.7`
+- **Machine-Readable Reports**:
+  - [Backend Unit Test JSON](backend-unit-results.json)
+  - [Backend Integration Test JSON](backend-integration-results.json)
+  - [Frontend Vitest JSON](frontend-test-results.json)
+
+---
+
+## 2. Commands Executed (Clean Install Verification)
+
+### Backend (`backend/`)
+
+- `npm ci --include=dev`
+- `npx prisma generate`
+- `npm run format:check` (`prettier --check . --config ../.prettierrc --ignore-path ../.prettierignore`)
+- `npm run typecheck` (`tsc --noEmit`)
+- `npm run lint` (`eslint .`)
+- `npm run build` (`prisma generate && tsc -p tsconfig.build.json`)
+- `npx jest tests/unit --json --outputFile="../test-report/backend-unit-results.json"`
+- `npx jest tests/integration --runInBand --json --outputFile="../test-report/backend-integration-results.json"`
+
+### Frontend (`frontend/`)
+
+- `npm ci`
+- `npm run format:check` (`prettier --check . --config ../.prettierrc --ignore-path ../.prettierignore`)
+- `npm run typecheck` (`tsc -b --noEmit`)
+- `npm run lint` (`eslint .`)
+- `npm run build` (`tsc -b && vite build`)
+- `npx vitest run --reporter=default --reporter=json --outputFile="../test-report/frontend-test-results.json"`
+
+---
+
+## 3. Backend Unit & HTTP Route Test Results
+
+- **Status**: **PASSED** (`10` suites passed / `10` total, `74` tests passed / `74` total, `0` failed, `0` skipped, `0` pending)
+- **Duration**: `7.561 s`
+
+| Test Suite                                   | Status | Passed | Failed | Scope Covered                                                                                                                      |
+| -------------------------------------------- | ------ | -----: | -----: | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `backend/tests/unit/auth.routes.test.ts`     | PASSED |     21 |      0 | Register, login, `/me`, RBAC guards, `HttpOnly` cookie + CSRF enforcement, CORS origin checks                                      |
+| `backend/tests/unit/event.service.test.ts`   | PASSED |     13 |      0 | Event creation, duplicate code prevention, date/price/seat validation, search filtering, updates, safe delete, add seats           |
+| `backend/tests/unit/booking.service.test.ts` | PASSED |     11 |      0 | Atomic booking, decimal price calculation, invalid counts, past events, concurrency race, ownership & cancellation restoration     |
+| `backend/tests/unit/auth.service.test.ts`    | PASSED |      6 |      0 | Registration normalization, hashing, duplicate email, login credential verification, profile                                       |
+| `backend/tests/unit/cors.test.ts`            | PASSED |      6 |      0 | Vercel/localhost CORS headers across `200`, `401`, `403`, `500`, `OPTIONS` preflight, credentials, and `FRONTEND_URL` parsing      |
+| `backend/tests/unit/env.test.ts`             | PASSED |      5 |      0 | Auto-enabling `?pgbouncer=true` & `connect_timeout=15`, origin normalization, placeholder `JWT_SECRET` & PostgreSQL URI validation |
+| `backend/tests/unit/event.routes.test.ts`    | PASSED |      4 |      0 | Admin event endpoints, USER `403` guard, public listing/search/detail endpoints                                                    |
+| `backend/tests/unit/booking.routes.test.ts`  | PASSED |      3 |      0 | HTTP booking flow, invalid ticket inputs, booked-event delete rejection                                                            |
+| `backend/tests/unit/jwt.test.ts`             | PASSED |      3 |      0 | JWT signing, tamper rejection, expired token (`TOKEN_EXPIRED`) handling                                                            |
+| `backend/tests/unit/password.test.ts`        | PASSED |      2 |      0 | `bcrypt` hashing and password verification                                                                                         |
+
+---
+
+## 4. Backend PostgreSQL Integration & Concurrency Test Results
+
+- **Status**: **PASSED** (`2` suites passed / `2` total, `5` tests passed / `5` total, `0` failed, `0` skipped, `0` pending)
+- **Duration**: `36.062 s`
+- **Target Schema**: Isolated PostgreSQL schema `event_booking_test` verified by `assertSafeTestDatabase()` before every `deleteMany()`.
+
+| Test Suite                                                    | Status | Passed | Failed | Scope Covered                                                                                                         |
+| ------------------------------------------------------------- | ------ | -----: | -----: | --------------------------------------------------------------------------------------------------------------------- |
+| `backend/tests/integration/event-booking.integration.test.ts` | PASSED |      3 |      0 | Concurrent booking zero-oversell (`[201, 409]`), concurrent cancel single-restore, TX rollback, seat/delete DB guards |
+| `backend/tests/integration/auth.integration.test.ts`          | PASSED |      2 |      0 | PostgreSQL user persistence, duplicate email `409`, `/api/auth/me`, ADMIN/USER RBAC enforcement                       |
+
+---
+
+## 5. Frontend Test Results (Vitest + React Testing Library)
+
+- **Status**: **PASSED** (`5` test files passed / `5` total, `20` tests passed / `20` total, `0` failed, `0` skipped, `0` pending)
+- **Duration**: `6.26 s`
+
+| Test File                                      | Status | Passed | Failed | Scope Covered                                                                                                                            |
+| ---------------------------------------------- | ------ | -----: | -----: | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `frontend/src/tests/App.test.tsx`              | PASSED |      5 |      0 | `/events` rendering, `/my-bookings` redirect, `/admin` RBAC guard, `/` -> `/login` (unauth) & `/` -> `/events` (auth)                    |
+| `frontend/src/tests/EventsAndBooking.test.tsx` | PASSED |      5 |      0 | Search filters, sorting (`date`, `price`, `name`), sold-out states, price calculation & booking, cancel confirmation, error/empty states |
+| `frontend/src/tests/AdminPages.test.tsx`       | PASSED |      5 |      0 | Admin stats, event creation validation, edit/add-seats/delete confirmation, preserving `eventDateTime` on started-event edits            |
+| `frontend/src/tests/apiClient.test.ts`         | PASSED |      3 |      0 | `resolveApiBaseUrl` localhost fallback and automatic `/api` suffix normalization                                                         |
+| `frontend/src/tests/AuthPages.test.tsx`        | PASSED |      2 |      0 | Registration password match validation, login submit & server error display                                                              |
+
+---
+
+## 6. TypeScript, Lint, Formatting & Build Verification
+
+| Workspace | Check            | Command                | Result | Details                                                                                        |
+| --------- | ---------------- | ---------------------- | ------ | ---------------------------------------------------------------------------------------------- |
+| Backend   | Clean Install    | `npm ci --include=dev` | PASSED | Installed cleanly from `package-lock.json` (`569` audited packages)                            |
+| Backend   | Formatting       | `npm run format:check` | PASSED | All matched files follow Prettier style                                                        |
+| Backend   | TypeScript       | `npm run typecheck`    | PASSED | `tsc --noEmit` exited `0` (after `npx prisma generate`)                                        |
+| Backend   | ESLint           | `npm run lint`         | PASSED | `eslint .` exited `0`                                                                          |
+| Backend   | Production Build | `npm run build`        | PASSED | `prisma generate` (`v6.19.3`) + `tsc -p tsconfig.build.json` exited `0`                        |
+| Frontend  | Clean Install    | `npm ci`               | PASSED | Installed cleanly from `package-lock.json` (`328` audited packages)                            |
+| Frontend  | Formatting       | `npm run format:check` | PASSED | All matched files follow Prettier style                                                        |
+| Frontend  | TypeScript       | `npm run typecheck`    | PASSED | `tsc -b --noEmit` exited `0`                                                                   |
+| Frontend  | ESLint           | `npm run lint`         | PASSED | `eslint .` exited `0`                                                                          |
+| Frontend  | Production Build | `npm run build`        | PASSED | `vite build` (`1773` modules transformed -> `dist/index.html`, CSS, JS `456.67 kB`) exited `0` |
+
+---
+
+## 7. Failed, Skipped & Pending Tests
+
+- **Failed Tests**: `0`
+- **Skipped Tests**: `0`
+- **Pending Tests**: `0`
+
+---
+
+## 8. Final Verification Summary & Known Limitations
+
+- **All Automated Suites Green**: **17 / 17 test suites/files** (**99 / 99 individual tests**: `74` backend unit/HTTP route tests, `5` PostgreSQL integration/concurrency tests, `20` frontend Vitest/RTL tests) passed after clean `npm ci` installations, with **0 failures**, **0 skipped**, and **0 warnings/errors** across Prettier, strict TypeScript, ESLint, and production builds.
+- **Honest Verification Scope Note**: Live interactive Chrome DevTools UI walkthrough and screenshot capture could not be executed locally because Chrome remote debugging (`DevToolsActivePort`) was inactive; live backend/frontend verification against Render and Vercel was performed via HTTP/CORS/SPA/bundle verification probes alongside Vitest component tests and local HTTP E2E checks.

@@ -19,12 +19,14 @@ This document preserves the exact implementation state, architecture decisions, 
 ## 2. Actual Implemented Features & Endpoints
 
 ### Backend (`backend/src/`)
+
 - **Health**: `GET /api/health`
 - **Authentication & Security**: `POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me` (`HttpOnly` `SameSite` cookies + double-submit `X-CSRF-Token` protection + `Authorization: Bearer` support, `bcrypt` hashing, role escalation prevention).
 - **Event Management**: `GET /api/events`, `GET /api/events/search`, `GET /api/events/admin/stats`, `GET /api/events/:id`, `POST /api/events`, `PUT /api/events/:id` (uses PostgreSQL `FOR UPDATE` row locking inside `$transaction` to preserve concurrent bookings when modifying `totalSeats`), `DELETE /api/events/:id` (protected by `EVENT_HAS_BOOKINGS` + `ON DELETE RESTRICT`), `POST /api/events/:id/add-seats`.
 - **Booking Engine**: `POST /api/events/:id/book` (atomic conditional SQL `UPDATE` + `Prisma.Decimal` total calculation inside `$transaction`), `GET /api/bookings/me`, `POST /api/bookings/:id/cancel` (transactional conditional `UPDATE` + atomic seat restoration).
 
 ### Frontend (`frontend/src/`)
+
 - **Public Routes**: `/events`, `/events/:id`, `/login`, `/register`, `/access-denied`, `*`
 - **Authenticated Routes**: `/my-bookings`
 - **Admin Routes (`requireAdmin`)**: `/admin`, `/admin/events`, `/admin/events/new`, `/admin/events/:id/edit` (admin catalog queries with `includePast: true`, `toDate` search filter normalized to end-of-day `23:59:59.999Z`).
@@ -47,7 +49,7 @@ This document preserves the exact implementation state, architecture decisions, 
   - PostgreSQL transaction rollback test (FK failure in `tx.booking.create` rolls back seat decrement cleanly)
   - Event update seat bounds, `add-seats`, and `delete` protection against PostgreSQL
   - User registration persistence and duplicate email rejection against PostgreSQL
-  *(Note: after the final CORS edit, a local network `P1001` reachability error blocked re-connecting to `aws-1-ap-northeast-1.pooler.supabase.com:5432` from the dev machine; DB code/schema were unchanged and live Render -> Supabase `GET /api/events` succeeded `200`.)*
+    _(Note: after the final CORS edit, a local network `P1001` reachability error blocked re-connecting to `<supabase-session-pooler>:5432` from the dev machine; DB code/schema were unchanged and live Render -> Supabase `GET /api/events` succeeded `200`.)_
 - **Live Local HTTP E2E Suite (`http://localhost:5000` & `http://localhost:5173`)**: **14/14 checks passed** with cookie jar + CSRF header enforcement over live Express + Supabase PgBouncer `:6543`.
 - **Backend TypeScript, ESLint, Prettier, Build**: **Passed** (`0` errors, `0` warnings; `prisma generate && tsc -p tsconfig.build.json`).
 - **Frontend Vitest Suites (`npm test`)**: **5 test files passed, 20 tests passed** (including `resolveApiBaseUrl` `/api` safeguard and `/` -> `/login` entry routing).

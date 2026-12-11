@@ -1,75 +1,150 @@
 # Incubyte Event Ticket Booking System
 
-A full-stack Event Ticket Booking System built for the Incubyte Software Craftsperson Apprenticeship technical assessment.
+A full-stack, transaction-safe Event Ticket Booking System built for the **Incubyte Software Craftsperson Apprenticeship** technical assessment using strict Test-Driven Development (TDD), layered Clean Architecture, and SOLID principles.
 
-> **Current Phase**: **Deployed & Verified (Master Prompt 3/3 Complete)**
+> **Live Deployments & Submission Links**
+>
 > - **Live Frontend (Vercel)**: https://incubyte-event-booking.vercel.app
-> - **Live Backend API (Render)**: https://incubyte-event-booking.onrender.com/api
-> - **GitHub Repository**: https://github.com/Aaryan-9784/Incubyte-Event-Booking
+> - **Live Backend Health Check (Render)**: https://incubyte-event-booking.onrender.com/api/health
+> - **Live Backend API Base URL**: https://incubyte-event-booking.onrender.com/api
+> - **Automated Test Report**: [test-report/TEST_REPORT.md](test-report/TEST_REPORT.md)
+> - **AI Prompt History**: [prompts/](prompts/)
 
 ---
 
-## Tech Stack
+## Core Features
 
-- **Frontend**: React, TypeScript (strict), Vite, Tailwind CSS v4, React Router DOM, Axios, React Hook Form, Zod, TanStack Query, Lucide React, Vitest + React Testing Library
-- **Backend**: Node.js, TypeScript (strict), Express.js, Prisma ORM, Zod, bcrypt, JWT, Helmet, CORS, Express Rate Limit, Jest + Supertest
-- **Database**: Managed PostgreSQL on Supabase (accessed exclusively via the Express backend and Prisma ORM)
-- **CI/CD & Quality**: GitHub Actions, ESLint (`typescript-eslint` strict type-checked), Prettier, OpenAPI 3.0.3
+### Authentication & Role-Based Security
 
----
+- Public registration (`POST /api/auth/register`), login (`POST /api/auth/login`), logout (`POST /api/auth/logout`), and profile verification (`GET /api/auth/me`).
+- Email normalization, `bcrypt` password hashing, and `.strict()` Zod schemas preventing public role escalation (`ADMIN` cannot be self-assigned).
+- Dual-mode authentication: `HttpOnly`, `SameSite` cookies (`access_token` + `csrf_token`) with double-submit `X-CSRF-Token` validation for browser clients (zero `localStorage` token persistence) plus `Authorization: Bearer` support for API clients.
+- `Helmet` security headers (`Cross-Origin-Resource-Policy: cross-origin`), allowlisted CORS with `credentials: true`, centralized error handling, and `express-rate-limit`.
 
-## Implemented Features
+### Event Discovery & Admin Management
 
-- **Authentication & Security**:
-  - Registration (`POST /api/auth/register`), Login (`POST /api/auth/login`), Logout (`POST /api/auth/logout`), Session Profile (`GET /api/auth/me`).
-  - `bcrypt` password hashing, strict Zod validation blocking role escalation, `HttpOnly` `SameSite` cookies + double-submit `X-CSRF-Token` protection (zero `localStorage` token storage), plus `Authorization: Bearer` support.
-- **Event Management**:
-  - Public upcoming discovery (`GET /api/events`) with pagination/sorting, multi-filter search (`GET /api/events/search`), and event detail (`GET /api/events/:id`).
-  - Admin-only creation (`POST /api/events`), booking-safe updates (`PUT /api/events/:id`), history-protected deletion (`DELETE /api/events/:id`), atomic seat additions (`POST /api/events/:id/add-seats`), and overview metrics (`GET /api/events/admin/stats`).
-- **Transaction-Safe Booking Engine**:
-  - Atomic ticket booking (`POST /api/events/:id/book`) using PostgreSQL `prisma.$transaction` + conditional `UPDATE ... WHERE available_seats >= tickets AND event_date_time > now`, server-side `Decimal` total calculation, and price snapshots.
-  - Personal booking history (`GET /api/bookings/me`) and transactional cancellation with seat restoration (`POST /api/bookings/:id/cancel`).
-- **Frontend Application**:
-  - Design system tokens & reusable components (`Button`, `Input`, `Select`, `Badge`, `Card`, `Modal`, `ConfirmationDialog`, `Pagination`, `Skeleton`, `LoadingState`, `EmptyState`, `ErrorState`, `ToastContainer`).
-  - Public `/events`, `/events/:id`, `/login`, `/register`; authenticated `/my-bookings`; admin-protected `/admin`, `/admin/events`, `/admin/events/new`, `/admin/events/:id/edit`.
+- **Public Discovery**: Paginated, sorted upcoming events (`GET /api/events`) excluding started events, database-level filtered search (`GET /api/events/search` by name, venue, category, date range, price range, availability), and event detail view (`GET /api/events/:id`).
+- **Admin Controls (`ADMIN` only)**: Create events (`POST /api/events` with unique `eventCode`), booking-preserving edits (`PUT /api/events/:id` using PostgreSQL `FOR UPDATE` row locking inside `$transaction`), history-safe deletion (`DELETE /api/events/:id` blocking events with existing bookings), atomic seat additions (`POST /api/events/:id/add-seats`), and dashboard metrics (`GET /api/events/admin/stats`).
+
+### Transaction-Safe Booking Engine
+
+- **Atomic Booking (`POST /api/events/:id/book`)**: Executes an atomic conditional SQL `UPDATE ... WHERE available_seats >= tickets AND event_date_time > now` inside `prisma.$transaction`, preventing overselling under concurrent requests.
+- **Server Authority**: Ticket price snapshot (`ticketPriceAtBooking`) and `totalPrice` (`Prisma.Decimal`) are calculated on the backend—never trusted from client input.
+- **Booking History & Cancellation (`GET /api/bookings/me`, `POST /api/bookings/:id/cancel`)**: Preserves `CONFIRMED` and `CANCELLED` records, enforces booking ownership and pre-start timing, prevents duplicate concurrent cancellations, and atomically restores seats.
 
 ---
 
-## Quick Start
+## Architecture Overview
 
-Detailed environment, migration, seeding, and testing instructions are in [docs/SETUP_AND_TESTING.md](docs/SETUP_AND_TESTING.md) and [docs/TESTING_GUIDE.md](docs/TESTING_GUIDE.md).
+Monorepo layout separating the Express REST API (`backend/`) and React SPA (`frontend/`):
 
-1. **Configure environment files** (never commit `.env` files):
-   - Copy `backend/.env.example` to `backend/.env` and fill in Supabase `DATABASE_URL`, `DIRECT_URL`, `JWT_SECRET`, and dev seed credentials.
-   - Copy `backend/.env.test.example` to `backend/.env.test` with an isolated `TEST_DATABASE_URL`.
-   - Copy `frontend/.env.example` to `frontend/.env`.
-2. **Install dependencies & generate Prisma Client**:
-   - `cd backend && npm install && npx prisma generate`
-   - `cd frontend && npm install`
-3. **Run database migrations & seed** (once Supabase PostgreSQL credentials are configured):
-   - `cd backend && npx prisma migrate dev --name init_core_schema`
-   - Apply `backend/prisma/sql/01_check_constraints.sql`
-   - `cd backend && npm run prisma:seed`
-4. **Run locally**:
-   - Backend: `cd backend && npm run dev` (`http://localhost:5000`)
-   - Frontend: `cd frontend && npm run dev` (`http://localhost:5173`)
-5. **Run automated tests**:
-   - Backend unit & Supertest suites: `cd backend && npm run test:unit`
-   - Backend PostgreSQL integration & concurrency suites: `cd backend && npm run test:integration`
-   - Frontend Vitest suites: `cd frontend && npm test`
+```text
+Request -> Express Route -> Auth/RBAC Middleware -> Zod Validator
+        -> Thin Controller -> Service (Business Rules)
+        -> Repository -> Prisma ORM -> Supabase PostgreSQL
+```
+
+Detailed architectural notes are in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/ARCHITECTURE_DECISIONS.md](docs/ARCHITECTURE_DECISIONS.md), and [docs/DATABASE_DESIGN.md](docs/DATABASE_DESIGN.md).
 
 ---
 
-## Documentation
+## Technology Stack
 
-- [API Documentation](docs/API_DOCUMENTATION.md) & [OpenAPI Spec](docs/openapi.yaml)
+- **Frontend**: React `18`, TypeScript (strict), Vite `6`, Tailwind CSS `v4`, React Router DOM `7`, Axios, React Hook Form, Zod, TanStack Query `5`, Lucide React, Vitest + React Testing Library
+- **Backend**: Node.js `v24`, TypeScript (strict), Express `4`, Prisma ORM `6`, Zod, `bcrypt`, `jsonwebtoken`, Helmet, CORS, `express-rate-limit`, Jest + Supertest
+- **Database**: Managed PostgreSQL on Supabase (`public` schema for production/dev; isolated `event_booking_test` schema enforced by `assertSafeTestDatabase()` for integration tests)
+- **CI/CD & Deployment**: GitHub Actions (`.github/workflows/ci.yml`), Render (backend Web Service), Vercel (frontend SPA)
+
+---
+
+## Local Setup, Environment & Migrations
+
+Detailed instructions and production Render/Vercel deployment steps live in [docs/SETUP_AND_TESTING.md](docs/SETUP_AND_TESTING.md).
+
+1. **Configure Environment Files** _(use `.env.example` templates only; never commit `.env` files)_:
+   - Copy `backend/.env.example` to `backend/.env` and configure `DATABASE_URL` (Supabase Transaction Pooler `:6543?pgbouncer=true&sslmode=require`), `DIRECT_URL` (Supabase Session Pooler `:5432?sslmode=require`), `JWT_SECRET` (>= 32 chars), `PORT`, `FRONTEND_URL`, and seed variables.
+   - Copy `backend/.env.test.example` to `backend/.env.test` pointing `TEST_DATABASE_URL`, `DATABASE_URL`, and `DIRECT_URL` to `?schema=event_booking_test`.
+   - Copy `frontend/.env.example` to `frontend/.env` (`VITE_API_BASE_URL=http://localhost:5000/api`).
+
+2. **Install Dependencies & Generate Prisma Client**:
+
+   ```bash
+   cd backend && npm ci && npx prisma generate
+   cd ../frontend && npm ci
+   ```
+
+3. **Apply Database Migrations & Seed**:
+
+   ```bash
+   cd backend
+   npx prisma migrate deploy
+   npm run prisma:seed
+   ```
+
+   _(Ensure PostgreSQL check constraints in `backend/prisma/sql/01_check_constraints.sql` are present; both `public` and `event_booking_test` include `20261210164929_init_core_schema` and all 6 `CHECK` constraints.)_
+
+4. **Run Locally**:
+   - Backend API (`http://localhost:5000`): `cd backend && npm run dev`
+   - Frontend SPA (`http://localhost:5173`): `cd frontend && npm run dev`
+
+---
+
+## API Documentation
+
+- Interactive specification: [docs/openapi.yaml](docs/openapi.yaml)
+- Endpoint reference & response envelopes: [docs/API_DOCUMENTATION.md](docs/API_DOCUMENTATION.md)
+- Full contract specifications: [docs/API_CONTRACT.md](docs/API_CONTRACT.md)
+
+---
+
+## Testing & TDD Workflow
+
+Every core module followed Red-Green-Refactor TDD, visible across the chronological `test:` -> `feat:` -> `fix:` Git commit history. Full execution results and machine-readable JSON outputs are in [test-report/TEST_REPORT.md](test-report/TEST_REPORT.md).
+
+```bash
+# Backend verification (backend/)
+npx prisma generate
+npm run format:check
+npm run typecheck
+npm run lint
+npm run build
+npm run test:unit          # 10 suites, 74 unit & Supertest HTTP tests
+npm run test:integration   # 2 suites, 5 PostgreSQL concurrency, rollback & auth tests
+
+# Frontend verification (frontend/)
+npm run format:check
+npm run typecheck
+npm run lint
+npm run build
+npm test                   # 5 test files, 20 Vitest + React Testing Library tests
+```
+
+---
+
+## Screenshots
+
+Application UI flows are deployed live at https://incubyte-event-booking.vercel.app. Verified UI views:
+
+- **Login & Registration** (`/login`, `/register`): Cookie/CSRF-authenticated forms with Zod validation and password toggles (`/` automatically routes signed-out visitors to `/login`).
+- **Upcoming Events Dashboard** (`/events`): Search, multi-filter toolbar (venue, category, price range, date range, available seats), sorting dropdown (`date`, `price`, `name`), pagination, and sold-out button states.
+- **Event Details & Booking** (`/events/:id`): Ticket quantity selector with real-time total preview and server-calculated checkout.
+- **My Bookings** (`/my-bookings`): Booking history cards (`CONFIRMED` / `CANCELLED`) with confirmation modal before ticket cancellation and seat restoration.
+- **Admin Dashboard** (`/admin`, `/admin/events`): Aggregate seat/event/booking KPIs, Create/Edit event forms, Add Seats dialog, and booking-history deletion protection.
+
+_(Automated browser screenshots were not bundled because Chrome remote debugging was inactive in the local build environment; capture final live browser screenshots into `screenshots/` from https://incubyte-event-booking.vercel.app before submission if required.)_
+
+---
+
+## Documentation Index
+
+- [Automated Test Report](test-report/TEST_REPORT.md)
+- [API Documentation](docs/API_DOCUMENTATION.md) & [OpenAPI 3.0.3 Spec](docs/openapi.yaml)
 - [API Contract](docs/API_CONTRACT.md)
 - [System Architecture](docs/ARCHITECTURE.md)
 - [Architecture Decisions (ADRs)](docs/ARCHITECTURE_DECISIONS.md)
 - [Database & Concurrency Design](docs/DATABASE_DESIGN.md)
-- [Environment & Setup Guide](docs/SETUP_AND_TESTING.md)
+- [Setup & Deployment Guide](docs/SETUP_AND_TESTING.md)
 - [Testing Guide](docs/TESTING_GUIDE.md)
-- [Project Context (Handoff for Master Prompt 3)](docs/PROJECT_CONTEXT.md)
 - [Implementation Status Checklist](docs/IMPLEMENTATION_STATUS.md)
 
 ---
@@ -77,16 +152,20 @@ Detailed environment, migration, seeding, and testing instructions are in [docs/
 ## My AI Usage
 
 ### AI Tools Used
-- **Google Antigravity** (AI coding assistant agent)
+
+- **Google Antigravity** (AI software engineering assistant)
 
 ### How AI Tools Were Used
-- Inspected the existing foundation, schema, tests, and configurations before implementing Master Prompt 2 modules.
-- Applied Red-Green-Refactor TDD across backend Event Management, Transaction-Safe Booking Engine, and `HttpOnly` Cookie + CSRF authentication.
-- Built the full React SPA (design system, TanStack Query hooks, React Hook Form + Zod forms, Admin Dashboard, and Vitest + React Testing Library suites) and OpenAPI 3.0.3 documentation.
-- Preserved complete, unedited AI session transcripts inside `prompts/` and attached `Co-authored-by` trailers on all AI-assisted commits.
+
+- **Foundation & Planning**: Designed the layered TypeScript monorepo (`Routes -> Middleware -> Validators -> Controllers -> Services -> Repositories -> Prisma -> PostgreSQL`), Prisma schema with relational constraints, and OpenAPI contract.
+- **Test-Driven Implementation**: Wrote failing Jest/Supertest unit, route, and PostgreSQL concurrency tests prior to implementing Event Management, Transaction-Safe Ticket Booking, Cancellation, and `HttpOnly` Cookie + double-submit `X-CSRF-Token` authentication.
+- **Frontend Engineering & Hardening**: Built the React/Tailwind SPA, TanStack Query hooks, React Hook Form + Zod forms, Admin Dashboard, Vitest + React Testing Library test suites, and Render/Vercel production CORS, PgBouncer (`?pgbouncer=true&connect_timeout=15`), and `.env` validation safeguards.
+- **Traceability**: Attached `Co-authored-by: Google Antigravity <antigravity@users.noreply.github.com>` trailers across commits and archived verbatim conversation logs in [prompts/](prompts/).
 
 ### Reflection on Impact
-AI assistance accelerated consistent layering across repositories, services, validators, React Query hooks, and accessible UI components while enabling thorough edge-case test coverage. Careful review and automated Vitest/ESLint verification caught real defects before completion (such as ensuring `Input`/`Select` generate deterministic `useId()` bindings for label accessibility and avoiding nested interactive elements inside navigation links).
+
+AI assistance accelerated boilerplate creation across layered modules, schema validators, and comprehensive test matrices while keeping architectural separation strict. Reviewing AI output carefully and running real automated checks caught important production issues—including PostgreSQL row locking inside `PUT /api/events/:id`, PgBouncer prepared-statement errors on transaction pooler port `6543`, missing `connect_timeout` defaults across regions, Cross-Origin-Resource-Policy & CORS preflight ordering on Render, and preserving `eventDateTime` when editing already-started events.
 
 ### Preserved Conversation History
-Complete, unedited exported AI chat logs are stored in `prompts/`.
+
+Complete exported AI chat history logs (with credentials and local user-profile paths redacted only) are preserved in [prompts/](prompts/).

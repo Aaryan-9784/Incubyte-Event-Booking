@@ -8,12 +8,35 @@ if (process.env.NODE_ENV === 'test') {
   dotenv.config();
 }
 
+const PLACEHOLDER_JWT_PATTERNS = [
+  /replace-with/i,
+  /changeme/i,
+  /your-secret/i,
+  /^unit-test/i,
+  /^test-only/i,
+  /^ci-test/i,
+  /^example/i,
+];
+
+function isPostgresConnectionString(value: string): boolean {
+  return value.startsWith('postgresql://') || value.startsWith('postgres://');
+}
+
 const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().int().positive().default(5000),
-  DATABASE_URL: z.string().min(1, 'DATABASE_URL is required'),
-  DIRECT_URL: z.string().min(1, 'DIRECT_URL is required'),
-  TEST_DATABASE_URL: z.string().optional(),
+  DATABASE_URL: z
+    .string()
+    .min(1, 'DATABASE_URL is required')
+    .refine(isPostgresConnectionString, 'DATABASE_URL must be a postgresql:// URI'),
+  DIRECT_URL: z
+    .string()
+    .min(1, 'DIRECT_URL is required')
+    .refine(isPostgresConnectionString, 'DIRECT_URL must be a postgresql:// URI'),
+  TEST_DATABASE_URL: z
+    .string()
+    .refine(isPostgresConnectionString, 'TEST_DATABASE_URL must be a postgresql:// URI')
+    .optional(),
   JWT_SECRET: z.string().min(32, 'JWT_SECRET must be at least 32 characters long'),
   JWT_EXPIRES_IN: z.string().min(1).default('1d'),
   FRONTEND_URL: z.string().min(1).default('http://localhost:5173'),
@@ -88,6 +111,12 @@ function normalizeDatabaseUrl(rawDatabaseUrl: string): string {
     if (parsedUrl.port === '6543' && !parsedUrl.searchParams.has('pgbouncer')) {
       parsedUrl.searchParams.set('pgbouncer', 'true');
     }
+    if (
+      parsedUrl.hostname.endsWith('.pooler.supabase.com') &&
+      !parsedUrl.searchParams.has('connect_timeout')
+    ) {
+      parsedUrl.searchParams.set('connect_timeout', '15');
+    }
     return parsedUrl.toString();
   } catch {
     return rawDatabaseUrl;
@@ -102,6 +131,15 @@ export function parseEnv(rawEnv: NodeJS.ProcessEnv = process.env): EnvConfig {
       .map((issue) => `${issue.path.join('.')}: ${issue.message}`)
       .join('; ');
     throw new Error(`Invalid environment configuration: ${formatted}`);
+  }
+
+  if (
+    parsed.data.NODE_ENV === 'production' &&
+    PLACEHOLDER_JWT_PATTERNS.some((pattern) => pattern.test(parsed.data.JWT_SECRET))
+  ) {
+    throw new Error(
+      'Invalid environment configuration: JWT_SECRET cannot use a placeholder value in production',
+    );
   }
 
   const defaultSaltRounds = parsed.data.NODE_ENV === 'test' ? 4 : 12;
