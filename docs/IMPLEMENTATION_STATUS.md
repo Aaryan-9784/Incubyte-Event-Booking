@@ -30,23 +30,25 @@ Legend:
 
 ## Database & Migrations
 - [x] Prisma schema (`User`, `Event`, `Booking`) and Prisma Client (`v6.19.3`)
-- [x] Initial Prisma migration `20261210164929_init_core_schema` + PostgreSQL `CHECK` constraints applied to Supabase `public` and isolated `event_booking_test`
-- [x] Development seed script (`prisma/seed.ts`) verified on Supabase `public`
+- [x] Initial Prisma migration `20261210164929_init_core_schema` + PostgreSQL `CHECK` constraints created
+- [x] Switched local `backend/.env` and `backend/.env.test` to the `Incubyte-Event-Booking` Supabase project (`backend/.env.test` isolated to `schema=event_booking_test` on Session Pooler port `5432`)
+- [x] Added test-database safety guardrails (`jest.setup.ts` `override: true` + `testDbGuard.ts` `assertSafeTestDatabase()` before `deleteMany()` in both integration suites)
+- [x] Apply Prisma migrations, seed data, and re-run `npm run test:integration` against the newly switched `Incubyte-Event-Booking` Supabase database (production `public` and isolated `event_booking_test` schemas migrated + 6 `CHECK` constraints verified)
 
 ## Frontend Application
 - [x] Design system tokens & reusable UI components
 - [x] Registration & Login pages with React Hook Form + Zod validation and password visibility toggles
-- [x] Event discovery dashboard with search, category/venue/date/price/availability filters, sold-out/started disabled states, and pagination
+- [x] Event discovery dashboard with search, category/venue/date/price/availability filters, sorting (`eventDateTime`, `ticketPrice`, `name` asc/desc), sold-out/started disabled states, and pagination
 - [x] Event details page with quantity selector, display-only total, and booking confirmation
 - [x] My Bookings page with confirmation dialog before cancellation and live refresh
-- [x] Admin dashboard with overview metrics, all-events catalog (`includePast: true`), Create/Edit event forms, Add Seats modal, and Delete confirmation
+- [x] Admin dashboard with overview metrics, all-events catalog (`includePast: true`), Create/Edit event forms (preserving `eventDateTime` when unchanged), Add Seats modal, and Delete confirmation
 - [x] Protected routes (`/my-bookings`, `/admin/*`), `AccessDeniedPage`, and `NotFoundPage`
 
 ## Testing, Docs & Deployment
-- [x] Backend unit & Supertest HTTP suites (`8` suites, `62` tests passing)
-- [x] Backend PostgreSQL integration, concurrency & rollback suites (`2` suites, `4` tests passing against Supabase `event_booking_test`)
-- [x] Frontend Vitest + React Testing Library suites (`4` files, `12` tests passing)
-- [x] Live Express + Supabase PgBouncer API probe verified (`GET /api/health`, `GET /api/events`)
-- [x] OpenAPI 3.0.3 spec (`docs/openapi.yaml`) and updated documentation
-- [ ] Live browser E2E walkthrough across Vite + Express + Supabase (Master Prompt 3)
-- [ ] Production deployment to Render (backend) and Vercel (frontend) + GitHub Actions verification (Master Prompt 3)
+- [x] Backend unit & Supertest HTTP suites (`9` suites, `66` tests passing, including `env` PgBouncer & CORS origin hardening)
+- [x] Backend PostgreSQL integration, concurrency & rollback suites (`2` suites, `5` tests passing against isolated `event_booking_test`)
+- [x] Frontend Vitest + React Testing Library suites (`4` files, `15` tests passing)
+- [x] Live local HTTP E2E verification across Vite (`5173`) + Express (`5000`) + Supabase (`public`) (`14` HTTP/Cookie/CSRF/RBAC/Booking/Admin checks passing)
+- [x] OpenAPI 3.0.3 spec (`docs/openapi.yaml`), updated documentation, and deployment manifests (`render.yaml`, `frontend/vercel.json`)
+- [ ] Live Chrome browser click-through walkthrough across Vite + Express + Supabase (blocked locally by inactive Chrome DevTools remote debugging `DevToolsActivePort`)
+- [ ] Production deployment to Render (backend) and Vercel (frontend) + live production smoke verification (awaiting push & deployment approval)

@@ -108,3 +108,32 @@ npm run lint                # ESLint verification
 npm run format:check        # Prettier verification
 npm run build               # Production Vite bundle
 ```
+
+---
+
+## 6. Production Deployment (Render & Vercel)
+
+### Backend — Render Web Service
+Manifest reference: [render.yaml](../render.yaml)
+- **Root Directory**: `backend`
+- **Build Command**: `npm ci --include=dev && npm run build` (ensures TypeScript and Prisma CLI devDependencies compile `dist/server.js`)
+- **Start Command**: `npm start`
+- **Health Check Path**: `/api/health`
+- **Node Version**: `>= 20.0.0` (`engines.node` in `backend/package.json`)
+- **Required Environment Variables** (configure in Render Dashboard; never commit values):
+  - `NODE_ENV=production`
+  - `PORT=10000` (Render default)
+  - `DATABASE_URL`: Supabase Transaction Pooler URL (`port 6543`, `?pgbouncer=true&sslmode=require`)
+  - `DIRECT_URL`: Supabase IPv4 Session Pooler URL (`port 5432`, `?sslmode=require`)
+  - `JWT_SECRET`: Strong random secret (>= 32 characters)
+  - `JWT_EXPIRES_IN`: e.g. `1d`
+  - `FRONTEND_URL`: Exact Vercel deployment URL (e.g. `https://your-app.vercel.app`, comma-separated if supporting a preview origin)
+
+### Frontend — Vercel Static / Vite SPA
+Configuration file: [frontend/vercel.json](../frontend/vercel.json) (includes catch-all SPA rewrite to `/index.html`)
+- **Root Directory**: `frontend`
+- **Framework Preset**: `Vite`
+- **Build Command**: `npm run build`
+- **Output Directory**: `dist`
+- **Required Environment Variables**:
+  - `VITE_API_BASE_URL`: Deployed Render backend API URL ending in `/api` (for example `https://your-api.onrender.com/api`)
