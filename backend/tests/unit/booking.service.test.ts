@@ -181,4 +181,63 @@ describe('BookingService', () => {
       await expect(bookingService.cancelBooking(booked.id, userA)).rejects.toThrow(ConflictError);
     });
   });
+
+  describe('Razorpay order & payment verification', () => {
+    it('rejects Razorpay order creation for free events (< 1 INR)', async () => {
+      const { RazorpayGateway } = await import('../../src/utils/razorpay');
+      const freeEventId = randomUUID();
+      eventRepository.seedEvent({
+        id: freeEventId,
+        eventCode: 'FREE-01',
+        name: 'Community Meetup',
+        description: 'Free admission meetup.',
+        venue: 'Pune',
+        category: 'NETWORKING',
+        eventDateTime: new Date(futureIsoDate(5)),
+        ticketPrice: '0.00',
+        totalSeats: 20,
+        availableSeats: 20,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      });
+
+      const gateway = new RazorpayGateway({
+        keyId: 'rzp_test_1',
+        keySecret: 'rzp_secret_1',
+      });
+      const rzpService = new BookingService(bookingRepository, gateway);
+
+      await expect(rzpService.createRazorpayOrder(userA, freeEventId, 2)).rejects.toThrow(
+        ValidationError,
+      );
+    });
+
+    it('rejects payment verification when paymentId already belongs to another user', async () => {
+      const { createHmac } = await import('node:crypto');
+      const { RazorpayGateway } = await import('../../src/utils/razorpay');
+      const keySecret = 'rzp_secret_conflict';
+      const gateway = new RazorpayGateway({
+        keyId: 'rzp_test_1',
+        keySecret,
+      });
+      const rzpService = new BookingService(bookingRepository, gateway);
+      const sig = createHmac('sha256', keySecret).update('order_dup_1|pay_dup_1').digest('hex');
+
+      await rzpService.verifyAndBookRazorpayPayment(userA, upcomingEventId, {
+        tickets: 1,
+        razorpayOrderId: 'order_dup_1',
+        razorpayPaymentId: 'pay_dup_1',
+        razorpaySignature: sig,
+      });
+
+      await expect(
+        rzpService.verifyAndBookRazorpayPayment(userB, upcomingEventId, {
+          tickets: 1,
+          razorpayOrderId: 'order_dup_1',
+          razorpayPaymentId: 'pay_dup_1',
+          razorpaySignature: sig,
+        }),
+      ).rejects.toThrow(ConflictError);
+    });
+  });
 });

@@ -10,9 +10,16 @@ import { MOCK_USER, makeFutureEvent, renderWithProviders } from './testUtils';
 describe('User Event Discovery, Booking & My Bookings Flows', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
+    delete window.Razorpay;
     vi.spyOn(authService, 'getMe').mockResolvedValue({
       user: MOCK_USER,
       csrfToken: 'csrf-user',
+    });
+    vi.spyOn(bookingService, 'getPaymentConfig').mockResolvedValue({
+      enabled: false,
+      provider: 'RAZORPAY',
+      keyId: null,
+      currency: 'INR',
     });
   });
 
@@ -205,5 +212,106 @@ describe('User Event Discovery, Booking & My Bookings Flows', () => {
     await user.click(screen.getByRole('button', { name: /Try Again/i }));
 
     expect(await screen.findByText(/No matching upcoming events/i)).toBeInTheDocument();
+  });
+
+  it('completes Razorpay checkout order creation and signature verification when Razorpay is enabled', async () => {
+    const user = userEvent.setup();
+    const event = makeFutureEvent({ id: 'e-rzp-1', ticketPrice: '500.00', availableSeats: 6 });
+
+    vi.spyOn(eventService, 'getById').mockResolvedValue(event);
+    vi.spyOn(bookingService, 'getPaymentConfig').mockResolvedValue({
+      enabled: true,
+      provider: 'RAZORPAY',
+      keyId: 'rzp_test_unit_key',
+      currency: 'INR',
+    });
+
+    const createOrderSpy = vi.spyOn(bookingService, 'createRazorpayOrder').mockResolvedValue({
+      orderId: 'order_unit_123',
+      amount: 100000,
+      currency: 'INR',
+      keyId: 'rzp_test_unit_key',
+      eventId: event.id,
+      eventName: event.name,
+      tickets: 2,
+      totalPrice: '1000.00',
+    });
+
+    const verifySpy = vi.spyOn(bookingService, 'verifyRazorpayPayment').mockResolvedValue({
+      id: 'b-rzp-1',
+      bookingId: 'b-rzp-1',
+      userId: MOCK_USER.id,
+      eventId: event.id,
+      tickets: 2,
+      ticketPriceAtBooking: '500.00',
+      totalPrice: '1000.00',
+      status: 'CONFIRMED',
+      paymentProvider: 'RAZORPAY',
+      razorpayOrderId: 'order_unit_123',
+      razorpayPaymentId: 'pay_unit_456',
+      paymentStatus: 'PAID',
+      bookedAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+      event: {
+        id: event.id,
+        eventCode: event.eventCode,
+        name: event.name,
+        venue: event.venue,
+        category: event.category,
+        eventDateTime: event.eventDateTime,
+        availableSeats: 4,
+        totalSeats: event.totalSeats,
+      },
+    });
+
+    const openSpy = vi.fn();
+    let capturedHandler:
+      | ((res: {
+          razorpay_order_id: string;
+          razorpay_payment_id: string;
+          razorpay_signature: string;
+        }) => void)
+      | undefined;
+
+    window.Razorpay = class MockRazorpay {
+      constructor(options: {
+        handler: (res: {
+          razorpay_order_id: string;
+          razorpay_payment_id: string;
+          razorpay_signature: string;
+        }) => void;
+      }) {
+        capturedHandler = options.handler;
+      }
+      open() {
+        openSpy();
+        capturedHandler?.({
+          razorpay_order_id: 'order_unit_123',
+          razorpay_payment_id: 'pay_unit_456',
+          razorpay_signature: 'sig_unit_789',
+        });
+      }
+    };
+
+    renderWithProviders(undefined, { initialEntries: [`/events/${event.id}`] });
+
+    await screen.findByRole('heading', { name: event.name });
+    await user.click(screen.getByRole('button', { name: /Increase ticket quantity/i }));
+
+    const payButton = await screen.findByRole('button', { name: /Pay with Razorpay/i });
+    await user.click(payButton);
+
+    await waitFor(() => {
+      expect(createOrderSpy).toHaveBeenCalledWith(event.id, 2);
+      expect(openSpy).toHaveBeenCalledTimes(1);
+      expect(verifySpy).toHaveBeenCalledWith(event.id, {
+        tickets: 2,
+        razorpayOrderId: 'order_unit_123',
+        razorpayPaymentId: 'pay_unit_456',
+        razorpaySignature: 'sig_unit_789',
+      });
+    });
+
+    expect(await screen.findByText(/pay_unit_456/i)).toBeInTheDocument();
   });
 });

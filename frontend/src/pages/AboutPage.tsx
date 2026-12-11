@@ -1,86 +1,56 @@
 import { Link } from 'react-router-dom';
-import {
-  ArrowRight,
-  CalendarCheck,
-  Compass,
-  Database,
-  Lock,
-  ShieldCheck,
-  TicketCheck,
-} from 'lucide-react';
-import { BrandLogo } from '../components/brand/BrandLogo';
+import { ArrowRight, CalendarCheck, CreditCard, ShieldCheck, TicketCheck } from 'lucide-react';
 import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
 import { useAuth } from '../hooks/useAuth';
+import { useEventsQuery } from '../hooks/useEvents';
+import { EVENT_CATEGORIES } from '../types/event';
 
-const workflowSteps = [
+const commitments = [
   {
-    step: '01',
-    icon: <Compass className="h-5 w-5" aria-hidden="true" />,
-    title: 'Discover & Filter Events',
-    description:
-      'Search upcoming conferences, concerts, workshops, and community gatherings by title, venue, category, date window, or ticket price.',
-  },
-  {
-    step: '02',
     icon: <TicketCheck className="h-5 w-5" aria-hidden="true" />,
-    title: 'Reserve With Atomic Seat Locking',
+    title: 'Fair Seat Guarantees',
     description:
-      'Every booking executes inside a PostgreSQL transaction with conditional row updates so simultaneous requests can never oversell seats.',
+      'Every reservation locks inventory atomically inside PostgreSQL so two buyers never get sold the same final seat.',
   },
   {
-    step: '03',
+    icon: <CreditCard className="h-5 w-5" aria-hidden="true" />,
+    title: 'Razorpay Protected Payments',
+    description:
+      'Ticket totals are calculated strictly on the server and processed in INR with cryptographic signature verification.',
+  },
+  {
     icon: <CalendarCheck className="h-5 w-5" aria-hidden="true" />,
-    title: 'Manage & Cancel Safely',
+    title: 'Flexible Self-Service',
     description:
-      'View confirmed bookings with price snapshots in My Bookings and release tickets back into the live seat pool before an event starts.',
-  },
-];
-
-const architecturePillars = [
-  {
-    icon: <Database className="h-5 w-5" aria-hidden="true" />,
-    title: 'PostgreSQL Transactional Consistency',
-    description:
-      'Ticket price calculations, available seat decrements, and seat restoration on cancellation run server-side inside ACID transactions.',
-  },
-  {
-    icon: <Lock className="h-5 w-5" aria-hidden="true" />,
-    title: 'HttpOnly Cookies & CSRF Protection',
-    description:
-      'Authentication uses signed JWTs stored in HttpOnly cookies, paired with double-submit X-CSRF-Token checks on state-changing requests.',
-  },
-  {
-    icon: <ShieldCheck className="h-5 w-5" aria-hidden="true" />,
-    title: 'Role-Based Access Control (RBAC)',
-    description:
-      'Strict separation between public attendees and ADMIN catalog operators protects event creation, seat expansion, and deletion guards.',
+      'Review confirmed booking history anytime and cancel eligible tickets before start time to release seats automatically.',
   },
 ];
 
 export function AboutPage() {
   const { isAuthenticated } = useAuth();
+  const { data } = useEventsQuery({ page: 1, limit: 1, sortBy: 'eventDateTime', order: 'asc' });
 
   return (
     <div className="animate-fade-up space-y-12 pb-8">
-      {/* Header Banner */}
-      <section className="relative overflow-hidden rounded-3xl border border-[#EAE2E5] bg-white p-6 shadow-2xs sm:p-10">
+      {/* Clean Story Hero */}
+      <section className="relative overflow-hidden rounded-3xl border border-[#EAE2E5] bg-white p-6 shadow-2xs sm:p-10 lg:p-12">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -top-20 -right-20 h-64 w-64 rounded-full bg-[#F8EDF1] opacity-80 blur-2xl"
+          className="pointer-events-none absolute -top-24 -right-24 h-64 w-64 rounded-full bg-[#F8EDF1] opacity-90 blur-2xl"
         />
-        <div className="relative flex flex-col justify-between gap-6 lg:flex-row lg:items-center">
-          <div className="max-w-2xl space-y-4">
+        <div className="relative grid grid-cols-1 items-center gap-8 lg:grid-cols-12">
+          <div className="space-y-4 lg:col-span-8">
             <span className="inline-flex items-center rounded-full border border-[#922D4D]/25 bg-[#F8EDF1] px-3.5 py-1 text-xs font-bold tracking-wide text-[#701C35]">
-              About The Platform
+              About INCUBYTE Event Booking
             </span>
             <h1 className="font-display text-3xl font-extrabold tracking-tight text-[#241A1E] sm:text-4xl">
-              Built for Reliable Event Discovery &amp; Fair Ticketing
+              Every Ticket Protected. Every Seat Accounted For.
             </h1>
-            <p className="text-base leading-relaxed text-[#766A70]">
-              INCUBYTE Event Booking connects attendees with curated live experiences while
-              protecting every reservation with database-level seat guarantees and clean
-              engineering.
+            <p className="max-w-2xl text-base leading-relaxed text-[#766A70]">
+              We built INCUBYTE Event Booking to make discovering live events, checking real-time
+              availability, and completing Razorpay ticket checkout fast, transparent, and
+              dependable.
             </p>
             <div className="flex flex-wrap gap-3 pt-2">
               <Link to="/events">
@@ -99,67 +69,69 @@ export function AboutPage() {
             </div>
           </div>
 
-          <div className="shrink-0 rounded-2xl bg-linear-to-br from-[#701C35] to-[#35101D] p-7 text-white shadow-lg">
-            <BrandLogo variant="horizontal" theme="white" size="md" />
-            <p className="mt-4 max-w-xs text-xs leading-relaxed text-[#F8EDF1]/85">
-              Engineered with Test-Driven Development, clean layered APIs, and strict TypeScript
-              validation across frontend and backend.
-            </p>
+          <div className="grid grid-cols-2 gap-3 lg:col-span-4">
+            <div className="rounded-2xl border border-[#EAE2E5] bg-[#FCFAFB] p-5 text-center">
+              <p className="font-display text-3xl font-extrabold text-[#701C35]">
+                {data ? data.pagination.totalItems : 'Live'}
+              </p>
+              <p className="mt-1 text-xs font-semibold text-[#766A70]">Upcoming Events</p>
+            </div>
+            <div className="rounded-2xl border border-[#EAE2E5] bg-[#FCFAFB] p-5 text-center">
+              <p className="font-display text-3xl font-extrabold text-[#701C35]">
+                {EVENT_CATEGORIES.length}
+              </p>
+              <p className="mt-1 text-xs font-semibold text-[#766A70]">Event Categories</p>
+            </div>
+            <div className="col-span-2 rounded-2xl border border-[#922D4D]/20 bg-[#F8EDF1] p-4 text-center">
+              <p className="text-xs font-bold text-[#701C35]">
+                100% Server-Verified Totals &amp; Atomic Seat Locking
+              </p>
+            </div>
           </div>
         </div>
       </section>
 
-      {/* How It Works */}
-      <section className="space-y-5">
+      {/* Core Commitments */}
+      <section className="space-y-6">
         <div>
           <p className="text-xs font-bold tracking-[0.16em] text-[#701C35] uppercase">
-            Attendee Experience
+            Our Commitments
           </p>
           <h2 className="font-display mt-1 text-2xl font-extrabold text-[#241A1E]">
-            How Booking Works
+            Built Around Fairness &amp; Reliability
           </h2>
         </div>
 
         <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
-          {workflowSteps.map((item) => (
-            <Card key={item.step} className="p-6 hover:border-[#922D4D]/40 hover:shadow-md">
-              <div className="flex items-center justify-between">
-                <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#F8EDF1] text-[#701C35]">
-                  {item.icon}
-                </span>
-                <span className="font-display text-2xl font-extrabold text-[#EAE2E5]">
-                  {item.step}
-                </span>
-              </div>
-              <h3 className="font-display mt-5 text-lg font-bold text-[#241A1E]">{item.title}</h3>
+          {commitments.map((item) => (
+            <Card key={item.title} className="p-6 hover:border-[#922D4D]/40 hover:shadow-md">
+              <span className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-[#F8EDF1] text-[#701C35]">
+                {item.icon}
+              </span>
+              <h3 className="font-display mt-4 text-lg font-bold text-[#241A1E]">{item.title}</h3>
               <p className="mt-2 text-sm leading-relaxed text-[#766A70]">{item.description}</p>
             </Card>
           ))}
         </div>
       </section>
 
-      {/* Engineering & Security Guarantees */}
-      <section className="space-y-5">
-        <div>
-          <p className="text-xs font-bold tracking-[0.16em] text-[#701C35] uppercase">
-            Platform Trust
-          </p>
-          <h2 className="font-display mt-1 text-2xl font-extrabold text-[#241A1E]">
-            Security &amp; Data Integrity
+      {/* Dark Maroon Callout */}
+      <section className="flex flex-col justify-between gap-6 rounded-3xl bg-linear-to-r from-[#4A1024] via-[#701C35] to-[#4A1024] p-8 text-white shadow-xl sm:flex-row sm:items-center sm:p-10">
+        <div className="max-w-xl space-y-2">
+          <div className="inline-flex items-center gap-2 text-xs font-bold tracking-[0.16em] text-[#F8EDF1]/85 uppercase">
+            <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+            Ready When You Are
+          </div>
+          <h2 className="font-display text-2xl font-extrabold text-white">
+            Find your next conference, workshop, or live show.
           </h2>
         </div>
-
-        <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
-          {architecturePillars.map((pillar) => (
-            <Card key={pillar.title} className="bg-[#FCFAFB] p-6">
-              <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-[#F8EDF1] text-[#701C35]">
-                {pillar.icon}
-              </span>
-              <h3 className="mt-4 text-base font-bold text-[#241A1E]">{pillar.title}</h3>
-              <p className="mt-1.5 text-sm leading-relaxed text-[#766A70]">{pillar.description}</p>
-            </Card>
-          ))}
-        </div>
+        <Link to="/events" className="shrink-0">
+          <span className="inline-flex items-center gap-2 rounded-xl bg-white px-5 py-3 text-sm font-bold text-[#701C35] shadow-md transition-colors hover:bg-[#F8EDF1]">
+            Browse Live Catalog
+            <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          </span>
+        </Link>
       </section>
     </div>
   );

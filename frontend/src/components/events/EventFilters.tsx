@@ -1,4 +1,5 @@
-import { RotateCcw, Search, SlidersHorizontal } from 'lucide-react';
+import { useState } from 'react';
+import { ChevronDown, ChevronUp, RotateCcw, Search, SlidersHorizontal } from 'lucide-react';
 import {
   EVENT_CATEGORIES,
   EventCategory,
@@ -33,6 +34,8 @@ const sortOptions = [
 ];
 
 export function EventFilters({ filters, onChange, onReset }: EventFiltersProps) {
+  const [showAdvanced, setShowAdvanced] = useState(false);
+
   const updateField = <K extends keyof EventSearchFilters>(
     key: K,
     value: EventSearchFilters[K],
@@ -44,20 +47,22 @@ export function EventFilters({ filters, onChange, onReset }: EventFiltersProps) 
     });
   };
 
+  const advancedCount = [
+    filters.venue?.trim(),
+    filters.minPrice,
+    filters.maxPrice,
+    filters.fromDate,
+    filters.toDate,
+    filters.availableOnly ? '1' : '',
+  ].filter(Boolean).length;
+
+  const hasAnyFilter = Boolean(filters.name?.trim() || filters.category || advancedCount > 0);
   const currentSortValue = `${filters.sortBy ?? 'eventDateTime'}:${filters.order ?? 'asc'}`;
 
   return (
-    <Card className="p-5 sm:p-6">
-      <div className="mb-4 flex items-center justify-between gap-2 border-b border-[#EAE2E5] pb-3">
-        <div className="flex items-center gap-2 text-sm font-bold text-[#241A1E]">
-          <SlidersHorizontal className="h-4 w-4 text-[#701C35]" aria-hidden="true" />
-          Search &amp; Filter Events
-        </div>
-        <span className="text-xs text-[#766A70]">Live database filtering</span>
-      </div>
-
-      <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="relative">
+    <Card className="p-4 sm:p-5">
+      <div className="grid grid-cols-1 items-end gap-3 md:grid-cols-12">
+        <div className="md:col-span-5">
           <Input
             label="Search event"
             placeholder="Search by event name..."
@@ -69,26 +74,79 @@ export function EventFilters({ filters, onChange, onReset }: EventFiltersProps) 
           />
         </div>
 
-        <Input
-          label="Venue"
-          placeholder="City or venue..."
-          value={filters.venue ?? ''}
-          onChange={(e) => {
-            updateField('venue', e.target.value);
-          }}
-        />
+        <div className="md:col-span-3">
+          <Select
+            label="Category"
+            placeholder="All categories"
+            options={categoryOptions}
+            value={filters.category ?? ''}
+            onChange={(e) => {
+              updateField('category', e.target.value as EventCategory | '');
+            }}
+          />
+        </div>
 
-        <Select
-          label="Category"
-          placeholder="All categories"
-          options={categoryOptions}
-          value={filters.category ?? ''}
-          onChange={(e) => {
-            updateField('category', e.target.value as EventCategory | '');
-          }}
-        />
+        <div className="md:col-span-2">
+          <Select
+            label="Sort by"
+            options={sortOptions}
+            value={currentSortValue}
+            onChange={(e) => {
+              const [sortBy, order] = e.target.value.split(':') as [EventSortField, SortOrder];
+              onChange({
+                ...filters,
+                sortBy,
+                order,
+                page: 1,
+              });
+            }}
+          />
+        </div>
 
-        <div className="grid grid-cols-2 gap-2.5">
+        <div className="flex gap-2 md:col-span-2">
+          <Button
+            variant={showAdvanced || advancedCount > 0 ? 'primary' : 'outline'}
+            size="md"
+            className="flex-1"
+            onClick={() => {
+              setShowAdvanced((prev) => !prev);
+            }}
+            aria-expanded={showAdvanced}
+          >
+            <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
+            Filters{advancedCount > 0 ? ` (${String(advancedCount)})` : ''}
+            {showAdvanced ? (
+              <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
+            ) : (
+              <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
+            )}
+          </Button>
+
+          {hasAnyFilter && (
+            <Button
+              variant="ghost"
+              size="md"
+              onClick={onReset}
+              aria-label="Clear filters"
+              title="Clear filters"
+              className="px-3 text-[#701C35]"
+            >
+              <RotateCcw className="h-4 w-4" aria-hidden="true" />
+            </Button>
+          )}
+        </div>
+      </div>
+
+      {showAdvanced && (
+        <div className="animate-scale-in mt-4 grid grid-cols-1 items-end gap-3 border-t border-[#EAE2E5] pt-4 sm:grid-cols-2 lg:grid-cols-6">
+          <Input
+            label="Venue"
+            placeholder="City or venue..."
+            value={filters.venue ?? ''}
+            onChange={(e) => {
+              updateField('venue', e.target.value);
+            }}
+          />
           <Input
             label="Min price (₹)"
             type="number"
@@ -109,61 +167,35 @@ export function EventFilters({ filters, onChange, onReset }: EventFiltersProps) 
               updateField('maxPrice', e.target.value);
             }}
           />
-        </div>
-      </div>
-
-      <div className="mt-4 grid grid-cols-1 items-end gap-3.5 sm:grid-cols-2 lg:grid-cols-5">
-        <Input
-          label="From date"
-          type="date"
-          value={filters.fromDate ?? ''}
-          onChange={(e) => {
-            updateField('fromDate', e.target.value);
-          }}
-        />
-        <Input
-          label="To date"
-          type="date"
-          value={filters.toDate ?? ''}
-          onChange={(e) => {
-            updateField('toDate', e.target.value);
-          }}
-        />
-
-        <Select
-          label="Sort by"
-          options={sortOptions}
-          value={currentSortValue}
-          onChange={(e) => {
-            const [sortBy, order] = e.target.value.split(':') as [EventSortField, SortOrder];
-            onChange({
-              ...filters,
-              sortBy,
-              order,
-              page: 1,
-            });
-          }}
-        />
-
-        <label className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-[#EAE2E5] bg-[#FCFAFB] px-3.5 py-2.5 text-sm font-medium text-[#241A1E] transition-colors hover:border-[#922D4D]/40 hover:bg-[#F8EDF1]/50">
-          <input
-            type="checkbox"
-            checked={Boolean(filters.availableOnly)}
+          <Input
+            label="From date"
+            type="date"
+            value={filters.fromDate ?? ''}
             onChange={(e) => {
-              updateField('availableOnly', e.target.checked);
+              updateField('fromDate', e.target.value);
             }}
-            className="h-4 w-4 rounded border-[#EAE2E5] accent-[#701C35] focus:ring-[#701C35]"
           />
-          Available seats only
-        </label>
-
-        <div className="flex justify-end">
-          <Button variant="outline" size="md" className="w-full" onClick={onReset}>
-            <RotateCcw className="h-4 w-4" aria-hidden="true" />
-            Clear Filters
-          </Button>
+          <Input
+            label="To date"
+            type="date"
+            value={filters.toDate ?? ''}
+            onChange={(e) => {
+              updateField('toDate', e.target.value);
+            }}
+          />
+          <label className="flex cursor-pointer items-center gap-2 rounded-xl border border-[#EAE2E5] bg-[#FCFAFB] px-3 py-2.5 text-sm font-medium text-[#241A1E] transition-colors hover:border-[#922D4D]/40 hover:bg-[#F8EDF1]/50">
+            <input
+              type="checkbox"
+              checked={Boolean(filters.availableOnly)}
+              onChange={(e) => {
+                updateField('availableOnly', e.target.checked);
+              }}
+              className="h-4 w-4 rounded border-[#EAE2E5] accent-[#701C35] focus:ring-[#701C35]"
+            />
+            Available only
+          </label>
         </div>
-      </div>
+      )}
     </Card>
   );
 }

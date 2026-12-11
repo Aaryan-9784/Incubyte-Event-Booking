@@ -2,6 +2,7 @@ import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { authService } from '../services/auth/authService';
+import { bookingService } from '../services/bookings/bookingService';
 import { eventService } from '../services/events/eventService';
 import { MOCK_ADMIN, MOCK_USER, makeFutureEvent, renderWithProviders } from './testUtils';
 
@@ -146,15 +147,28 @@ describe('App routing & protected routes', () => {
 
   it('renders dedicated About page at /about distinct from Home', async () => {
     vi.spyOn(authService, 'getMe').mockRejectedValue(new Error('Unauthorized'));
+    vi.spyOn(eventService, 'listUpcoming').mockResolvedValue({
+      items: [makeFutureEvent()],
+      pagination: {
+        page: 1,
+        limit: 1,
+        totalItems: 1,
+        totalPages: 1,
+        hasNextPage: false,
+        hasPreviousPage: false,
+      },
+    });
 
     renderWithProviders(undefined, { initialEntries: ['/about'] });
 
     expect(
       await screen.findByRole('heading', {
-        name: /Built for Reliable Event Discovery & Fair Ticketing/i,
+        name: /Every Ticket Protected\. Every Seat Accounted For\./i,
       }),
     ).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: /How Booking Works/i })).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: /Built Around Fairness & Reliability/i }),
+    ).toBeInTheDocument();
   });
 
   it('supports interactive category filtering on landing page and renders all key sections', async () => {
@@ -209,6 +223,12 @@ describe('App routing & protected routes', () => {
       csrfToken: 'csrf-user',
     });
     const logoutSpy = vi.spyOn(authService, 'logout').mockResolvedValue(undefined);
+    vi.spyOn(bookingService, 'getPaymentConfig').mockResolvedValue({
+      enabled: false,
+      provider: 'RAZORPAY',
+      keyId: null,
+      currency: 'INR',
+    });
     vi.spyOn(eventService, 'getById').mockResolvedValue(targetEvent);
     vi.spyOn(eventService, 'listUpcoming').mockResolvedValue({
       items: [targetEvent],

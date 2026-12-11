@@ -26,9 +26,10 @@ A full-stack, transaction-safe Event Ticket Booking System built for the **Incub
 - **Public Discovery**: Paginated, sorted upcoming events (`GET /api/events`) excluding started events, database-level filtered search (`GET /api/events/search` by name, venue, category, date range, price range, availability), and event detail view (`GET /api/events/:id`).
 - **Admin Controls (`ADMIN` only)**: Create events (`POST /api/events` with unique `eventCode`), booking-preserving edits (`PUT /api/events/:id` using PostgreSQL `FOR UPDATE` row locking inside `$transaction`), history-safe deletion (`DELETE /api/events/:id` blocking events with existing bookings), atomic seat additions (`POST /api/events/:id/add-seats`), and dashboard metrics (`GET /api/events/admin/stats`).
 
-### Transaction-Safe Booking Engine
+### Transaction-Safe Booking Engine & Razorpay Checkout
 
 - **Atomic Booking (`POST /api/events/:id/book`)**: Executes an atomic conditional SQL `UPDATE ... WHERE available_seats >= tickets AND event_date_time > now` inside `prisma.$transaction`, preventing overselling under concurrent requests.
+- **Razorpay Payment Gateway (`GET /api/payments/razorpay/config`, `POST /api/events/:id/book/razorpay-order`, `POST /api/events/:id/book/razorpay-verify`)**: Pre-flight seat validation, server-computed INR paise order creation, timing-safe HMAC-SHA256 `razorpay_signature` verification, idempotent replay protection, and atomic seat deduction on verified payments.
 - **Server Authority**: Ticket price snapshot (`ticketPriceAtBooking`) and `totalPrice` (`Prisma.Decimal`) are calculated on the backend—never trusted from client input.
 - **Booking History & Cancellation (`GET /api/bookings/me`, `POST /api/bookings/:id/cancel`)**: Preserves `CONFIRMED` and `CANCELLED` records, enforces booking ownership and pre-start timing, prevents duplicate concurrent cancellations, and atomically restores seats.
 
@@ -108,15 +109,15 @@ npm run format:check
 npm run typecheck
 npm run lint
 npm run build
-npm run test:unit          # 12 suites, 84 unit & Supertest HTTP tests
-npm run test:integration   # 2 suites, 6 PostgreSQL concurrency, rollback & auth tests
+npm run test:unit          # 13 suites, 91 unit & Supertest HTTP tests
+npm run test:integration   # 2 suites, 7 PostgreSQL concurrency, rollback & auth tests
 
 # Frontend verification (frontend/)
 npm run format:check
 npm run typecheck
 npm run lint
 npm run build
-npm test                   # 5 test files, 27 Vitest + React Testing Library tests
+npm test                   # 5 test files, 28 Vitest + React Testing Library tests
 ```
 
 ---

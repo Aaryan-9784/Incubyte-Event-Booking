@@ -1,8 +1,39 @@
 import { ApiSuccessResponse, PaginatedResult } from '../../types/api';
-import { BookingItem } from '../../types/booking';
+import {
+  BookingItem,
+  RazorpayOrderResponse,
+  RazorpayPublicConfig,
+  VerifyRazorpayPaymentPayload,
+} from '../../types/booking';
 import { apiClient } from '../api/apiClient';
 
 export const bookingService = {
+  async getPaymentConfig(): Promise<RazorpayPublicConfig> {
+    const response = await apiClient.get<ApiSuccessResponse<RazorpayPublicConfig>>(
+      '/payments/razorpay/config',
+    );
+    return response.data.data;
+  },
+
+  async createRazorpayOrder(eventId: string, tickets: number): Promise<RazorpayOrderResponse> {
+    const response = await apiClient.post<ApiSuccessResponse<RazorpayOrderResponse>>(
+      `/events/${eventId}/book/razorpay-order`,
+      { tickets },
+    );
+    return response.data.data;
+  },
+
+  async verifyRazorpayPayment(
+    eventId: string,
+    payload: VerifyRazorpayPaymentPayload,
+  ): Promise<BookingItem> {
+    const response = await apiClient.post<ApiSuccessResponse<BookingItem>>(
+      `/events/${eventId}/book/razorpay-verify`,
+      payload,
+    );
+    return response.data.data;
+  },
+
   async bookTickets(eventId: string, tickets: number): Promise<BookingItem> {
     const response = await apiClient.post<ApiSuccessResponse<BookingItem>>(
       `/events/${eventId}/book`,

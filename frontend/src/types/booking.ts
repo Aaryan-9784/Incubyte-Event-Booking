@@ -22,7 +22,36 @@ export interface BookingItem {
   ticketPriceAtBooking: string;
   totalPrice: string;
   status: BookingStatus;
+  paymentProvider?: string;
+  razorpayOrderId?: string | null;
+  razorpayPaymentId?: string | null;
+  paymentStatus?: string;
   bookedAt: string;
   updatedAt: string;
   event: BookingEventSummary;
+}
+
+export interface RazorpayPublicConfig {
+  enabled: boolean;
+  provider: 'RAZORPAY';
+  keyId: string | null;
+  currency: 'INR';
+}
+
+export interface RazorpayOrderResponse {
+  orderId: string;
+  amount: number;
+  currency: 'INR';
+  keyId: string;
+  eventId: string;
+  eventName: string;
+  tickets: number;
+  totalPrice: string;
+}
+
+export interface VerifyRazorpayPaymentPayload {
+  tickets: number;
+  razorpayOrderId: string;
+  razorpayPaymentId: string;
+  razorpaySignature: string;
 }

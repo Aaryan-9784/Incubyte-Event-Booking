@@ -170,6 +170,11 @@ export function MyBookingsPage() {
 
                       <p className="text-xs text-[#766A70]">
                         Booked on {formatDateTime(booking.bookedAt)}
+                        {booking.paymentProvider === 'RAZORPAY' && booking.razorpayPaymentId && (
+                          <span className="ml-2 inline-flex items-center rounded-md bg-[#F8EDF1] px-2 py-0.5 font-mono text-[11px] font-semibold text-[#701C35]">
+                            Razorpay: {booking.razorpayPaymentId}
+                          </span>
+                        )}
                       </p>
                     </div>
                   </div>

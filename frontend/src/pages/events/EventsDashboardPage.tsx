@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Calendar, Sparkles } from 'lucide-react';
+import { Calendar } from 'lucide-react';
 import { EmptyState } from '../../components/common/EmptyState';
 import { ErrorState } from '../../components/common/ErrorState';
 import { EventCard } from '../../components/events/EventCard';
@@ -9,7 +9,6 @@ import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
 import { Pagination } from '../../components/ui/Pagination';
 import { Skeleton } from '../../components/ui/Skeleton';
-import { useAuth } from '../../hooks/useAuth';
 import { useEventsQuery } from '../../hooks/useEvents';
 import { getApiErrorMessage } from '../../services/api/apiClient';
 import { EVENT_CATEGORIES, EventCategory, EventSearchFilters } from '../../types/event';
@@ -44,7 +43,6 @@ function EventsLoadingGrid() {
             <Skeleton className="h-5 w-24" />
             <Skeleton className="h-6 w-3/4" />
             <Skeleton className="h-4 w-full" />
-            <Skeleton className="h-4 w-2/3" />
             <div className="flex items-center justify-between pt-4">
               <Skeleton className="h-7 w-20" />
               <Skeleton className="h-9 w-28" />
@@ -57,7 +55,6 @@ function EventsLoadingGrid() {
 }
 
 export function EventsDashboardPage() {
-  const { user } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
 
   const [filters, setFilters] = useState<EventSearchFilters>(() => ({
@@ -69,10 +66,6 @@ export function EventsDashboardPage() {
 
   const { data, isLoading, isError, error, refetch } = useEventsQuery(filters);
 
-  const handleFiltersChange = (next: EventSearchFilters) => {
-    setFilters(next);
-  };
-
   const resetFilters = () => {
     setFilters(BASE_FILTERS);
     if (searchParams.toString()) {
@@ -82,35 +75,28 @@ export function EventsDashboardPage() {
 
   return (
     <div className="animate-fade-up space-y-6">
-      <section className="relative overflow-hidden rounded-3xl border border-[#EAE2E5] bg-white p-6 shadow-2xs sm:p-8">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -top-16 -right-16 h-48 w-48 rounded-full bg-[#F8EDF1] blur-2xl"
-        />
-        <div className="relative flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-          <div>
-            <div className="inline-flex items-center gap-1.5 rounded-full border border-[#922D4D]/25 bg-[#F8EDF1] px-3 py-1 text-xs font-bold text-[#701C35]">
-              <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-              Upcoming Experiences
-            </div>
-            <h1 className="font-display mt-3 text-2xl font-extrabold tracking-tight text-[#241A1E] sm:text-3xl">
-              {user ? `Explore Events — Welcome, ${user.name}` : 'Explore Events'}
-            </h1>
-            <p className="mt-1.5 max-w-2xl text-sm text-[#766A70]">
-              Browse verified conferences, concerts, workshops, and community gatherings with live
-              database-backed seat availability.
-            </p>
-          </div>
-          {data && (
-            <div className="inline-flex items-center gap-2 self-start rounded-xl border border-[#EAE2E5] bg-[#FCFAFB] px-3.5 py-2 text-xs font-semibold text-[#701C35] sm:self-auto">
-              <Calendar className="h-4 w-4" aria-hidden="true" />
-              <span>{data.pagination.totalItems} upcoming event(s)</span>
-            </div>
-          )}
+      <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
+        <div>
+          <p className="text-xs font-bold tracking-[0.16em] text-[#701C35] uppercase">
+            Live Catalog
+          </p>
+          <h1 className="font-display mt-1 text-2xl font-extrabold tracking-tight text-[#241A1E] sm:text-3xl">
+            Explore Events
+          </h1>
+          <p className="mt-1 text-sm text-[#766A70]">
+            Discover upcoming concerts, conferences, and workshops with live seat availability.
+          </p>
         </div>
-      </section>
 
-      <EventFilters filters={filters} onChange={handleFiltersChange} onReset={resetFilters} />
+        {data && (
+          <div className="inline-flex items-center gap-2 self-start rounded-xl border border-[#EAE2E5] bg-white px-3.5 py-2 text-xs font-semibold text-[#701C35] shadow-2xs sm:self-auto">
+            <Calendar className="h-4 w-4" aria-hidden="true" />
+            <span>{data.pagination.totalItems} upcoming event(s)</span>
+          </div>
+        )}
+      </div>
+
+      <EventFilters filters={filters} onChange={setFilters} onReset={resetFilters} />
 
       {isLoading ? (
         <EventsLoadingGrid />

@@ -1,14 +1,23 @@
 import { EventCategory, Prisma, PrismaClient } from '@prisma/client';
 import { ConflictError, ForbiddenError, NotFoundError } from '../errors/AppError';
-import { BookingStatus, BookingWithEventRecord, CancelBookingResult } from '../types/booking.types';
+import {
+  BookingEventSnapshot,
+  BookingPaymentMetadata,
+  BookingStatus,
+  BookingWithEventRecord,
+  CancelBookingResult,
+} from '../types/booking.types';
 import { ListBookingsParams, PaginatedResult } from '../types/event.types';
 
 export interface IBookingRepository {
+  getEventBookingSnapshot(eventId: string): Promise<BookingEventSnapshot | null>;
+  findByRazorpayPaymentId(razorpayPaymentId: string): Promise<BookingWithEventRecord | null>;
   bookTicketsAtomically(
     userId: string,
     eventId: string,
     tickets: number,
     now: Date,
+    payment?: BookingPaymentMetadata,
   ): Promise<BookingWithEventRecord>;
   findByUserId(
     userId: string,
@@ -41,9 +50,20 @@ interface CancelledBookingRow {
   ticket_price_at_booking: Prisma.Decimal;
   total_price: Prisma.Decimal;
   status: BookingStatus;
+  payment_provider: string;
+  razorpay_order_id: string | null;
+  razorpay_payment_id: string | null;
+  payment_status: string;
   booked_at: Date;
   updated_at: Date;
 }
+
+const DEFAULT_PAYMENT_METADATA: BookingPaymentMetadata = {
+  paymentProvider: 'DIRECT',
+  razorpayOrderId: null,
+  razorpayPaymentId: null,
+  paymentStatus: 'CONFIRMED',
+};
 
 const INTERACTIVE_TX_OPTIONS = {
   maxWait: 10000,
@@ -57,11 +77,79 @@ export class PrismaBookingRepository implements IBookingRepository {
     this.prisma = prisma;
   }
 
+  async getEventBookingSnapshot(eventId: string): Promise<BookingEventSnapshot | null> {
+    const event = await this.prisma.event.findUnique({
+      where: { id: eventId },
+      select: {
+        id: true,
+        eventCode: true,
+        name: true,
+        venue: true,
+        category: true,
+        eventDateTime: true,
+        ticketPrice: true,
+        availableSeats: true,
+        totalSeats: true,
+      },
+    });
+
+    if (!event) {
+      return null;
+    }
+
+    return {
+      ...event,
+      ticketPrice: event.ticketPrice.toFixed(2),
+    };
+  }
+
+  async findByRazorpayPaymentId(razorpayPaymentId: string): Promise<BookingWithEventRecord | null> {
+    const row = await this.prisma.booking.findUnique({
+      where: { razorpayPaymentId },
+      include: {
+        event: {
+          select: {
+            id: true,
+            eventCode: true,
+            name: true,
+            venue: true,
+            category: true,
+            eventDateTime: true,
+            availableSeats: true,
+            totalSeats: true,
+          },
+        },
+      },
+    });
+
+    if (!row) {
+      return null;
+    }
+
+    return {
+      id: row.id,
+      userId: row.userId,
+      eventId: row.eventId,
+      tickets: row.tickets,
+      ticketPriceAtBooking: row.ticketPriceAtBooking.toFixed(2),
+      totalPrice: row.totalPrice.toFixed(2),
+      status: row.status,
+      paymentProvider: row.paymentProvider,
+      razorpayOrderId: row.razorpayOrderId,
+      razorpayPaymentId: row.razorpayPaymentId,
+      paymentStatus: row.paymentStatus,
+      bookedAt: row.bookedAt,
+      updatedAt: row.updatedAt,
+      event: row.event,
+    };
+  }
+
   async bookTicketsAtomically(
     userId: string,
     eventId: string,
     tickets: number,
     now: Date,
+    payment: BookingPaymentMetadata = DEFAULT_PAYMENT_METADATA,
   ): Promise<BookingWithEventRecord> {
     return this.prisma.$transaction(async (tx) => {
       const updatedEvents = await tx.$queryRaw<UpdatedEventRow[]>`
@@ -103,6 +191,10 @@ export class PrismaBookingRepository implements IBookingRepository {
           ticketPriceAtBooking: unitPrice,
           totalPrice,
           status: 'CONFIRMED',
+          paymentProvider: payment.paymentProvider,
+          razorpayOrderId: payment.razorpayOrderId,
+          razorpayPaymentId: payment.razorpayPaymentId,
+          paymentStatus: payment.paymentStatus,
         },
       });
 
@@ -114,6 +206,10 @@ export class PrismaBookingRepository implements IBookingRepository {
         ticketPriceAtBooking: created.ticketPriceAtBooking.toFixed(2),
         totalPrice: created.totalPrice.toFixed(2),
         status: created.status,
+        paymentProvider: created.paymentProvider,
+        razorpayOrderId: created.razorpayOrderId,
+        razorpayPaymentId: created.razorpayPaymentId,
+        paymentStatus: created.paymentStatus,
         bookedAt: created.bookedAt,
         updatedAt: created.updatedAt,
         event: {
@@ -171,6 +267,10 @@ export class PrismaBookingRepository implements IBookingRepository {
         ticketPriceAtBooking: row.ticketPriceAtBooking.toFixed(2),
         totalPrice: row.totalPrice.toFixed(2),
         status: row.status,
+        paymentProvider: row.paymentProvider,
+        razorpayOrderId: row.razorpayOrderId,
+        razorpayPaymentId: row.razorpayPaymentId,
+        paymentStatus: row.paymentStatus,
         bookedAt: row.bookedAt,
         updatedAt: row.updatedAt,
         event: row.event,
@@ -224,7 +324,7 @@ export class PrismaBookingRepository implements IBookingRepository {
         WHERE id = ${bookingId}::uuid
           AND user_id = ${userId}::uuid
           AND status = 'CONFIRMED'::"BookingStatus"
-        RETURNING id, user_id, event_id, tickets, ticket_price_at_booking, total_price, status, booked_at, updated_at
+        RETURNING id, user_id, event_id, tickets, ticket_price_at_booking, total_price, status, payment_provider, razorpay_order_id, razorpay_payment_id, payment_status, booked_at, updated_at
       `;
 
       if (cancelledRows.length === 0) {
@@ -247,6 +347,10 @@ export class PrismaBookingRepository implements IBookingRepository {
           ticketPriceAtBooking: new Prisma.Decimal(cancelledRow.ticket_price_at_booking).toFixed(2),
           totalPrice: new Prisma.Decimal(cancelledRow.total_price).toFixed(2),
           status: cancelledRow.status,
+          paymentProvider: cancelledRow.payment_provider,
+          razorpayOrderId: cancelledRow.razorpay_order_id,
+          razorpayPaymentId: cancelledRow.razorpay_payment_id,
+          paymentStatus: cancelledRow.payment_status,
           bookedAt: cancelledRow.booked_at,
           updatedAt: cancelledRow.updated_at,
           event: {

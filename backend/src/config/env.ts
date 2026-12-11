@@ -66,6 +66,14 @@ const envSchema = z.object({
     z.string().trim().min(1).optional(),
   ),
   RESET_TOKEN_TTL_MINUTES: z.coerce.number().int().min(1).max(120).default(15),
+  RAZORPAY_KEY_ID: z.preprocess(
+    (v) => (typeof v === 'string' && v.trim() === '' ? undefined : v),
+    z.string().trim().min(1).optional(),
+  ),
+  RAZORPAY_KEY_SECRET: z.preprocess(
+    (v) => (typeof v === 'string' && v.trim() === '' ? undefined : v),
+    z.string().trim().min(1).optional(),
+  ),
 });
 
 export const PRODUCTION_FRONTEND_ORIGIN = 'https://incubyte-event-booking.vercel.app';

@@ -4,6 +4,7 @@ import {
   ArrowLeft,
   Calendar,
   CheckCircle2,
+  CreditCard,
   MapPin,
   ShieldCheck,
   Ticket,
@@ -16,7 +17,12 @@ import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
 import { useAuth } from '../../hooks/useAuth';
-import { useBookTicketsMutation } from '../../hooks/useBookings';
+import {
+  useBookTicketsMutation,
+  useCreateRazorpayOrderMutation,
+  usePaymentConfigQuery,
+  useVerifyRazorpayPaymentMutation,
+} from '../../hooks/useBookings';
 import { useEventDetailQuery } from '../../hooks/useEvents';
 import { useToast } from '../../hooks/useToast';
 import { getApiErrorMessage } from '../../services/api/apiClient';
@@ -27,15 +33,19 @@ import {
   formatDateTime,
   isEventStarted,
 } from '../../utils/format';
+import { loadRazorpayCheckoutScript } from '../../utils/razorpay';
 
 export function EventDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const location = useLocation();
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, user } = useAuth();
   const { showToast } = useToast();
   const { data: event, isLoading, isError, error, refetch } = useEventDetailQuery(id);
+  const { data: paymentConfig } = usePaymentConfigQuery();
   const bookMutation = useBookTicketsMutation();
+  const createOrderMutation = useCreateRazorpayOrderMutation();
+  const verifyPaymentMutation = useVerifyRazorpayPaymentMutation();
 
   const initialTickets = (location.state as { tickets?: number } | null)?.tickets;
   const [tickets, setTickets] = useState<number>(
@@ -43,6 +53,7 @@ export function EventDetailPage() {
   );
   const [confirmedBooking, setConfirmedBooking] = useState<BookingItem | null>(null);
   const [bookingError, setBookingError] = useState<string | null>(null);
+  const [isProcessingCheckout, setIsProcessingCheckout] = useState(false);
 
   if (isLoading) {
     return <LoadingState message="Loading event details..." />;
@@ -65,6 +76,22 @@ export function EventDetailPage() {
   const maxSelectable = Math.max(1, event.availableSeats);
   const safeQuantity = Math.min(Math.max(1, tickets), maxSelectable);
   const estimatedTotal = (Number(event.ticketPrice) * safeQuantity).toFixed(2);
+  const isPaidWithRazorpay = Boolean(paymentConfig?.enabled) && Number(estimatedTotal) >= 1;
+  const isSubmittingBooking =
+    bookMutation.isPending ||
+    createOrderMutation.isPending ||
+    verifyPaymentMutation.isPending ||
+    isProcessingCheckout;
+
+  const completeReservationSuccess = (booking: BookingItem) => {
+    setConfirmedBooking(booking);
+    setTickets(1);
+    showToast({
+      variant: 'success',
+      title: 'Booking confirmed!',
+      description: `${String(booking.tickets)} ticket(s) reserved for ${event.name}.`,
+    });
+  };
 
   const handleBookTickets = async () => {
     setBookingError(null);
@@ -75,18 +102,78 @@ export function EventDetailPage() {
       return;
     }
 
+    if (isPaidWithRazorpay) {
+      setIsProcessingCheckout(true);
+      try {
+        const scriptReady = await loadRazorpayCheckoutScript();
+        if (!scriptReady || typeof window.Razorpay !== 'function') {
+          throw new Error(
+            'Unable to load Razorpay Checkout right now. Please check your connection and try again.',
+          );
+        }
+
+        const order = await createOrderMutation.mutateAsync({
+          eventId: event.id,
+          tickets: safeQuantity,
+        });
+
+        const rzp = new window.Razorpay({
+          key: order.keyId,
+          amount: order.amount,
+          currency: order.currency,
+          name: 'INCUBYTE Event Booking',
+          description: `${event.name} (${String(order.tickets)} ticket${order.tickets > 1 ? 's' : ''})`,
+          order_id: order.orderId,
+          prefill: {
+            name: user?.name ?? '',
+            email: user?.email ?? '',
+          },
+          theme: { color: '#701C35' },
+          modal: {
+            ondismiss: () => {
+              setIsProcessingCheckout(false);
+            },
+          },
+          handler: (paymentResponse) => {
+            void (async () => {
+              try {
+                const verifiedBooking = await verifyPaymentMutation.mutateAsync({
+                  eventId: event.id,
+                  payload: {
+                    tickets: safeQuantity,
+                    razorpayOrderId: paymentResponse.razorpay_order_id,
+                    razorpayPaymentId: paymentResponse.razorpay_payment_id,
+                    razorpaySignature: paymentResponse.razorpay_signature,
+                  },
+                });
+                completeReservationSuccess(verifiedBooking);
+              } catch (verifyErr) {
+                setBookingError(
+                  getApiErrorMessage(verifyErr, 'Payment verification failed. Contact support.'),
+                );
+                await refetch();
+              } finally {
+                setIsProcessingCheckout(false);
+              }
+            })();
+          },
+        });
+        rzp.open();
+      } catch (err) {
+        const message = getApiErrorMessage(err, 'Could not initiate Razorpay checkout.');
+        setBookingError(message);
+        setIsProcessingCheckout(false);
+        await refetch();
+      }
+      return;
+    }
+
     try {
       const booking = await bookMutation.mutateAsync({
         eventId: event.id,
         tickets: safeQuantity,
       });
-      setConfirmedBooking(booking);
-      setTickets(1);
-      showToast({
-        variant: 'success',
-        title: 'Booking confirmed!',
-        description: `${String(booking.tickets)} ticket(s) reserved for ${event.name}.`,
-      });
+      completeReservationSuccess(booking);
     } catch (err) {
       const message = getApiErrorMessage(err, 'Failed to complete booking.');
       setBookingError(message);
@@ -202,6 +289,14 @@ export function EventDetailPage() {
                 Reference:{' '}
                 <span className="font-mono font-semibold">{confirmedBooking.bookingId}</span>
               </p>
+              {confirmedBooking.razorpayPaymentId && (
+                <p className="mt-1 text-xs">
+                  Razorpay Payment ID:{' '}
+                  <span className="font-mono font-semibold">
+                    {confirmedBooking.razorpayPaymentId}
+                  </span>
+                </p>
+              )}
               <p className="mt-1 text-xs">
                 Total charged: <strong>{formatCurrency(confirmedBooking.totalPrice)}</strong> (
                 {confirmedBooking.tickets} ticket(s))
@@ -289,7 +384,9 @@ export function EventDetailPage() {
               </div>
               <p className="mt-1.5 flex items-center gap-1.5 text-xs text-[#766A70]">
                 <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-[#701C35]" aria-hidden="true" />
-                Final total is securely calculated on the server.
+                {isPaidWithRazorpay
+                  ? 'Secured by Razorpay Checkout (UPI, Cards, NetBanking). Total calculated server-side.'
+                  : 'Final total is securely calculated on the server.'}
               </p>
             </div>
 
@@ -298,19 +395,25 @@ export function EventDetailPage() {
               size="lg"
               className="w-full"
               disabled={started || soldOut}
-              isLoading={bookMutation.isPending}
+              isLoading={isSubmittingBooking}
               onClick={() => {
                 void handleBookTickets();
               }}
             >
-              <Ticket className="h-4 w-4" aria-hidden="true" />
+              {isPaidWithRazorpay ? (
+                <CreditCard className="h-4 w-4" aria-hidden="true" />
+              ) : (
+                <Ticket className="h-4 w-4" aria-hidden="true" />
+              )}
               {started
                 ? 'Event Already Started'
                 : soldOut
                   ? 'Sold Out'
-                  : isAuthenticated
-                    ? 'Confirm Booking'
-                    : 'Sign in to Book'}
+                  : !isAuthenticated
+                    ? 'Sign in to Book'
+                    : isPaidWithRazorpay
+                      ? 'Pay with Razorpay'
+                      : 'Confirm Booking'}
             </Button>
           </div>
         </Card>

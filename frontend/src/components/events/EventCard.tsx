@@ -33,12 +33,7 @@ export function EventCard({ event }: EventCardProps) {
         className="relative block aspect-video w-full overflow-hidden focus-visible:outline-none"
         aria-label={`View details for ${event.name}`}
       >
-        <EventCoverImage
-          category={event.category}
-          name={event.name}
-          eventCode={event.eventCode}
-          className="h-full w-full"
-        />
+        <EventCoverImage category={event.category} name={event.name} className="h-full w-full" />
       </Link>
 
       <div className="flex flex-1 flex-col justify-between p-5">
@@ -53,8 +48,8 @@ export function EventCard({ event }: EventCardProps) {
             ) : (
               <Badge variant="success">Available</Badge>
             )}
-            <span className="font-mono text-[11px] font-medium text-[#766A70]">
-              {event.eventCode}
+            <span className="text-xs font-medium text-[#766A70]">
+              {event.availableSeats} / {event.totalSeats} seats
             </span>
           </div>
 
@@ -64,22 +59,22 @@ export function EventCard({ event }: EventCardProps) {
             </h2>
           </Link>
 
-          <div className="mt-4 space-y-2.5 text-sm text-[#766A70]">
-            <div className="flex items-center gap-2.5">
+          <div className="mt-3.5 space-y-2 text-sm text-[#766A70]">
+            <div className="flex items-center gap-2">
               <MapPin className="h-4 w-4 shrink-0 text-[#701C35]" aria-hidden="true" />
               <span className="truncate text-[#241A1E]/90">{event.venue}</span>
             </div>
-            <div className="flex items-center gap-2.5">
+            <div className="flex items-center gap-2">
               <Calendar className="h-4 w-4 shrink-0 text-[#701C35]" aria-hidden="true" />
               <span>{formatDateTime(event.eventDateTime)}</span>
             </div>
-            <div className="space-y-1.5">
-              <div className="flex items-center justify-between text-xs">
-                <span className="inline-flex items-center gap-1.5 text-[#766A70]">
-                  <Users className="h-3.5 w-3.5 shrink-0 text-[#701C35]" aria-hidden="true" />
-                  {event.availableSeats} of {event.totalSeats} seats left
+            <div className="pt-1">
+              <div className="mb-1 flex items-center justify-between text-[11px]">
+                <span className="inline-flex items-center gap-1 text-[#766A70]">
+                  <Users className="h-3 w-3 text-[#701C35]" aria-hidden="true" />
+                  Capacity filled
                 </span>
-                <span className="font-semibold text-[#701C35]">{fillPercent}% booked</span>
+                <span className="font-semibold text-[#701C35]">{fillPercent}%</span>
               </div>
               <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#F8EDF1]">
                 <div

@@ -275,4 +275,97 @@ describe('Event & Booking Concurrency Integration Tests (PostgreSQL)', () => {
       .set('Authorization', `Bearer ${adminToken}`);
     expect(delUnbookedRes.status).toBe(200);
   });
+
+  it('persists verified Razorpay payment metadata atomically in PostgreSQL without double deduction', async () => {
+    const { createHmac } = await import('node:crypto');
+    const { AuthController } = await import('../../src/controllers/auth.controller');
+    const { BookingController } = await import('../../src/controllers/booking.controller');
+    const { EventController } = await import('../../src/controllers/event.controller');
+    const { createAuthMiddleware } = await import('../../src/middleware/auth.middleware');
+    const { PrismaBookingRepository } = await import('../../src/repositories/booking.repository');
+    const { PrismaEventRepository } = await import('../../src/repositories/event.repository');
+    const { PrismaUserRepository } = await import('../../src/repositories/user.repository');
+    const { AuthService } = await import('../../src/services/auth.service');
+    const { BookingService } = await import('../../src/services/booking.service');
+    const { EventService } = await import('../../src/services/event.service');
+    const { JwtTokenService } = await import('../../src/utils/jwt');
+    const { BcryptPasswordHasher } = await import('../../src/utils/password');
+    const { RazorpayGateway } = await import('../../src/utils/razorpay');
+    const { env } = await import('../../src/config/env');
+
+    const userRepo = new PrismaUserRepository(prisma);
+    const eventRepo = new PrismaEventRepository(prisma);
+    const bookingRepo = new PrismaBookingRepository(prisma);
+    const hasher = new BcryptPasswordHasher(4);
+    const tokenService = new JwtTokenService(env.JWT_SECRET, env.JWT_EXPIRES_IN);
+    const keySecret = 'pg_test_rzp_secret_key_987654';
+    const gateway = new RazorpayGateway({
+      keyId: 'rzp_test_pg_123',
+      keySecret,
+    });
+    const bookingService = new BookingService(bookingRepo, gateway);
+
+    const rzpApp = createApp({
+      authController: new AuthController(new AuthService(userRepo, hasher, tokenService)),
+      authMiddleware: createAuthMiddleware({ tokenService, userRepository: userRepo }),
+      eventController: new EventController(new EventService(eventRepo)),
+      bookingController: new BookingController(bookingService),
+    });
+
+    const adminHash = await bcrypt.hash(ADMIN_USER_FIXTURE.password, 4);
+    await prisma.user.create({
+      data: {
+        name: ADMIN_USER_FIXTURE.name,
+        email: ADMIN_USER_FIXTURE.email,
+        passwordHash: adminHash,
+        role: 'ADMIN',
+      },
+    });
+    const adminLogin = await request(rzpApp).post('/api/auth/login').send({
+      email: ADMIN_USER_FIXTURE.email,
+      password: ADMIN_USER_FIXTURE.password,
+    });
+    const adminToken = asSuccessBody<AuthResult>(adminLogin).data.accessToken;
+
+    const regUser = await request(rzpApp).post('/api/auth/register').send(VALID_USER_INPUT);
+    const userToken = asSuccessBody<AuthResult>(regUser).data.accessToken;
+
+    const eventRes = await request(rzpApp)
+      .post('/api/events')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send(
+        buildCreateEventInput({
+          eventCode: 'PG-RZP-01',
+          totalSeats: 10,
+          ticketPrice: '750.00',
+          eventDateTime: futureIsoDate(12),
+        }),
+      );
+    const eventId = asSuccessBody<EventRecord>(eventRes).data.id;
+
+    const sig = createHmac('sha256', keySecret).update('order_pg_101|pay_pg_101').digest('hex');
+
+    const verifyRes = await request(rzpApp)
+      .post(`/api/events/${eventId}/book/razorpay-verify`)
+      .set('Authorization', `Bearer ${userToken}`)
+      .send({
+        tickets: 4,
+        razorpayOrderId: 'order_pg_101',
+        razorpayPaymentId: 'pay_pg_101',
+        razorpaySignature: sig,
+      });
+
+    expect(verifyRes.status).toBe(201);
+    const booked = asSuccessBody<BookingResponseDto>(verifyRes).data;
+    expect(booked.paymentProvider).toBe('RAZORPAY');
+    expect(booked.paymentStatus).toBe('PAID');
+    expect(booked.razorpayOrderId).toBe('order_pg_101');
+    expect(booked.razorpayPaymentId).toBe('pay_pg_101');
+    expect(booked.totalPrice).toBe('3000.00');
+    expect(booked.event.availableSeats).toBe(6);
+
+    const dbRow = await prisma.booking.findUnique({ where: { id: booked.id } });
+    expect(dbRow?.razorpayPaymentId).toBe('pay_pg_101');
+    expect(dbRow?.paymentProvider).toBe('RAZORPAY');
+  });
 });

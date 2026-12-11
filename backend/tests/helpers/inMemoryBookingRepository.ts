@@ -2,12 +2,21 @@ import { randomUUID } from 'node:crypto';
 import { ConflictError, ForbiddenError, NotFoundError } from '../../src/errors/AppError';
 import { IBookingRepository } from '../../src/repositories/booking.repository';
 import {
+  BookingEventSnapshot,
+  BookingPaymentMetadata,
   BookingRecord,
   BookingWithEventRecord,
   CancelBookingResult,
 } from '../../src/types/booking.types';
 import { ListBookingsParams, PaginatedResult } from '../../src/types/event.types';
 import { InMemoryEventRepository } from './inMemoryEventRepository';
+
+const DEFAULT_PAYMENT_METADATA: BookingPaymentMetadata = {
+  paymentProvider: 'DIRECT',
+  razorpayOrderId: null,
+  razorpayPaymentId: null,
+  paymentStatus: 'CONFIRMED',
+};
 
 function multiplyPrice(unitPrice: string, tickets: number): string {
   const cents = Math.round(Number(unitPrice) * 100);
@@ -22,11 +31,56 @@ export class InMemoryBookingRepository implements IBookingRepository {
     this.eventRepository = eventRepository;
   }
 
+  getEventBookingSnapshot(eventId: string): Promise<BookingEventSnapshot | null> {
+    const ev = this.eventRepository.getAllInternal().find((item) => item.id === eventId);
+    if (!ev) {
+      return Promise.resolve(null);
+    }
+
+    return Promise.resolve({
+      id: ev.id,
+      eventCode: ev.eventCode,
+      name: ev.name,
+      venue: ev.venue,
+      category: ev.category,
+      eventDateTime: ev.eventDateTime,
+      ticketPrice: ev.ticketPrice,
+      availableSeats: ev.availableSeats,
+      totalSeats: ev.totalSeats,
+    });
+  }
+
+  findByRazorpayPaymentId(razorpayPaymentId: string): Promise<BookingWithEventRecord | null> {
+    const found = this.bookings.find((b) => b.razorpayPaymentId === razorpayPaymentId);
+    if (!found) {
+      return Promise.resolve(null);
+    }
+    const ev = this.eventRepository.getAllInternal().find((item) => item.id === found.eventId);
+    if (!ev) {
+      return Promise.resolve(null);
+    }
+
+    return Promise.resolve({
+      ...found,
+      event: {
+        id: ev.id,
+        eventCode: ev.eventCode,
+        name: ev.name,
+        venue: ev.venue,
+        category: ev.category,
+        eventDateTime: ev.eventDateTime,
+        availableSeats: ev.availableSeats,
+        totalSeats: ev.totalSeats,
+      },
+    });
+  }
+
   bookTicketsAtomically(
     userId: string,
     eventId: string,
     tickets: number,
     now: Date,
+    payment: BookingPaymentMetadata = DEFAULT_PAYMENT_METADATA,
   ): Promise<BookingWithEventRecord> {
     const events = this.eventRepository.getAllInternal();
     const index = events.findIndex((e) => e.id === eventId);
@@ -66,6 +120,10 @@ export class InMemoryBookingRepository implements IBookingRepository {
       ticketPriceAtBooking: updatedEvent.ticketPrice,
       totalPrice,
       status: 'CONFIRMED',
+      paymentProvider: payment.paymentProvider,
+      razorpayOrderId: payment.razorpayOrderId,
+      razorpayPaymentId: payment.razorpayPaymentId,
+      paymentStatus: payment.paymentStatus,
       bookedAt: new Date(),
       updatedAt: new Date(),
     };

@@ -24,6 +24,7 @@ import { EventService } from './services/event.service';
 import { JwtTokenService } from './utils/jwt';
 import { LoggingMailer, NodemailerMailer } from './utils/mailer';
 import { BcryptPasswordHasher } from './utils/password';
+import { RazorpayGateway } from './utils/razorpay';
 
 export interface AppDependencies {
   authController?: AuthController;
@@ -69,7 +70,11 @@ function buildDefaultDependencies(): Required<
     includePreviewUrl: env.NODE_ENV !== 'production',
   });
   const eventService = new EventService(eventRepository);
-  const bookingService = new BookingService(bookingRepository);
+  const paymentGateway = new RazorpayGateway({
+    keyId: env.RAZORPAY_KEY_ID,
+    keySecret: env.RAZORPAY_KEY_SECRET,
+  });
+  const bookingService = new BookingService(bookingRepository, paymentGateway);
 
   return {
     authController: new AuthController(authService),
