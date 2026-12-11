@@ -116,7 +116,7 @@ npm run format:check
 npm run typecheck
 npm run lint
 npm run build
-npm test                   # 5 test files, 21 Vitest + React Testing Library tests
+npm test                   # 5 test files, 25 Vitest + React Testing Library tests
 ```
 
 ---

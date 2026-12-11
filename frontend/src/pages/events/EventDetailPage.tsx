@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
   Calendar,
@@ -31,12 +31,16 @@ import {
 export function EventDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const location = useLocation();
   const { isAuthenticated } = useAuth();
   const { showToast } = useToast();
   const { data: event, isLoading, isError, error, refetch } = useEventDetailQuery(id);
   const bookMutation = useBookTicketsMutation();
 
-  const [tickets, setTickets] = useState<number>(1);
+  const initialTickets = (location.state as { tickets?: number } | null)?.tickets;
+  const [tickets, setTickets] = useState<number>(
+    typeof initialTickets === 'number' && initialTickets >= 1 ? initialTickets : 1,
+  );
   const [confirmedBooking, setConfirmedBooking] = useState<BookingItem | null>(null);
   const [bookingError, setBookingError] = useState<string | null>(null);
 
@@ -65,7 +69,9 @@ export function EventDetailPage() {
   const handleBookTickets = async () => {
     setBookingError(null);
     if (!isAuthenticated) {
-      void navigate('/login', { state: { from: `/events/${event.id}` } });
+      void navigate('/login', {
+        state: { from: `/events/${event.id}`, tickets: safeQuantity },
+      });
       return;
     }
 

@@ -47,11 +47,8 @@ export function Footer() {
                   </Link>
                 </li>
                 <li>
-                  <Link
-                    to="/#why-incubyte"
-                    className="transition-colors hover:text-white hover:underline"
-                  >
-                    Why Choose Incubyte
+                  <Link to="/about" className="transition-colors hover:text-white hover:underline">
+                    About Us
                   </Link>
                 </li>
                 {isAuthenticated && (
@@ -79,7 +76,7 @@ export function Footer() {
                         to="/login"
                         className="transition-colors hover:text-white hover:underline"
                       >
-                        Sign In
+                        Login
                       </Link>
                     </li>
                     <li>
@@ -87,7 +84,7 @@ export function Footer() {
                         to="/register"
                         className="transition-colors hover:text-white hover:underline"
                       >
-                        Get Started
+                        Register
                       </Link>
                     </li>
                   </>

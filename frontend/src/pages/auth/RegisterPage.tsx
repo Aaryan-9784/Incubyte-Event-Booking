@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Eye, EyeOff, ShieldCheck, Sparkles, TicketCheck, UserPlus } from 'lucide-react';
 import { BrandLogo } from '../../components/brand/BrandLogo';
 import { Button } from '../../components/ui/Button';
@@ -12,13 +12,34 @@ import { useToast } from '../../hooks/useToast';
 import { RegisterFormValues, registerSchema } from '../../schemas/auth.schema';
 import { getApiErrorMessage } from '../../services/api/apiClient';
 
+interface AuthRedirectState {
+  from?: string;
+  tickets?: number;
+}
+
+function getSafeReturnPath(rawFrom: string | undefined): string | null {
+  if (
+    !rawFrom ||
+    !rawFrom.startsWith('/') ||
+    rawFrom.startsWith('//') ||
+    rawFrom.startsWith('/admin')
+  ) {
+    return null;
+  }
+  return rawFrom;
+}
+
 export function RegisterPage() {
   const { register: registerUser } = useAuth();
   const { showToast } = useToast();
   const navigate = useNavigate();
+  const location = useLocation();
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
+
+  const authState = (location.state as AuthRedirectState | null) ?? null;
+  const destination = getSafeReturnPath(authState?.from) ?? '/events';
 
   const {
     register,
@@ -41,7 +62,10 @@ export function RegisterPage() {
         title: 'Account created',
         description: 'Welcome! You are now signed in.',
       });
-      void navigate('/events', { replace: true });
+      void navigate(destination, {
+        replace: true,
+        state: authState?.tickets ? { tickets: authState.tickets } : undefined,
+      });
     } catch (error) {
       setServerError(getApiErrorMessage(error, 'Unable to create account'));
     }
@@ -191,6 +215,7 @@ export function RegisterPage() {
               Already have an account?{' '}
               <Link
                 to="/login"
+                state={authState}
                 className="font-bold text-[#701C35] transition-colors hover:text-[#4A1024] hover:underline"
               >
                 Sign in

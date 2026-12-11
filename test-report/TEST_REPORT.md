@@ -81,16 +81,16 @@
 
 ## 5. Frontend Test Results (Vitest + React Testing Library)
 
-- **Status**: **PASSED** (`5` test files passed / `5` total, `21` tests passed / `21` total, `0` failed, `0` skipped, `0` pending)
-- **Duration**: `8.55 s`
+- **Status**: **PASSED** (`5` test files passed / `5` total, `25` tests passed / `25` total, `0` failed, `0` skipped, `0` pending)
+- **Duration**: `8.45 s`
 
-| Test File                                      | Status | Passed | Failed | Scope Covered                                                                                                                            |
-| ---------------------------------------------- | ------ | -----: | -----: | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| `frontend/src/tests/App.test.tsx`              | PASSED |      6 |      0 | Public landing page at `/` (hero search, featured events, categories), `/events` rendering, `/my-bookings` redirect, `/admin` RBAC guard |
-| `frontend/src/tests/EventsAndBooking.test.tsx` | PASSED |      5 |      0 | Search filters, sorting (`date`, `price`, `name`), sold-out states, price calculation & booking, cancel confirmation, error/empty states |
-| `frontend/src/tests/AdminPages.test.tsx`       | PASSED |      5 |      0 | Admin stats, event creation validation, edit/add-seats/delete confirmation, preserving `eventDateTime` on started-event edits            |
-| `frontend/src/tests/apiClient.test.ts`         | PASSED |      3 |      0 | `resolveApiBaseUrl` localhost fallback and automatic `/api` suffix normalization                                                         |
-| `frontend/src/tests/AuthPages.test.tsx`        | PASSED |      2 |      0 | Registration password match validation, login submit & server error display                                                              |
+| Test File                                      | Status | Passed | Failed | Scope Covered                                                                                                                                                                    |
+| ---------------------------------------------- | ------ | -----: | -----: | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `frontend/src/tests/App.test.tsx`              | PASSED |     10 |      0 | Public landing page at `/` (hero search, category pills, featured events, benefits, How It Works, CTA), `/about`, `/events`, `/my-bookings`, return-to-booking auth, logout->`/` |
+| `frontend/src/tests/EventsAndBooking.test.tsx` | PASSED |      5 |      0 | Search filters, sorting (`date`, `price`, `name`), sold-out states, price calculation & booking, cancel confirmation, error/empty states                                         |
+| `frontend/src/tests/AdminPages.test.tsx`       | PASSED |      5 |      0 | Admin stats, event creation validation, edit/add-seats/delete confirmation, preserving `eventDateTime` on started-event edits                                                    |
+| `frontend/src/tests/apiClient.test.ts`         | PASSED |      3 |      0 | `resolveApiBaseUrl` localhost fallback and automatic `/api` suffix normalization                                                                                                 |
+| `frontend/src/tests/AuthPages.test.tsx`        | PASSED |      2 |      0 | Registration password match validation, login submit & server error display                                                                                                      |
 
 ---
 
@@ -107,7 +107,7 @@
 | Frontend  | Formatting       | `npm run format:check` | PASSED | All matched files follow Prettier style                                                      |
 | Frontend  | TypeScript       | `npm run typecheck`    | PASSED | `tsc -b --noEmit` exited `0`                                                                 |
 | Frontend  | ESLint           | `npm run lint`         | PASSED | `eslint .` exited `0`                                                                        |
-| Frontend  | Production Build | `npm run build`        | PASSED | `vite build` (`1778` modules transformed -> split chunks, largest JS `201.34 kB`) exited `0` |
+| Frontend  | Production Build | `npm run build`        | PASSED | `vite build` (`1779` modules transformed -> split chunks, largest JS `201.34 kB`) exited `0` |
 
 ---
 
@@ -121,5 +121,5 @@
 
 ## 8. Final Verification Summary & Known Limitations
 
-- **All Automated Suites Green**: **18 / 18 test suites/files** (**103 / 103 individual tests**: `77` backend unit/HTTP route tests, `5` PostgreSQL integration/concurrency tests, `21` frontend Vitest/RTL tests) passed cleanly with **0 failures**, **0 skipped**, and **0 warnings/errors** across Prettier, strict TypeScript, ESLint, and production builds. Compiled production server (`node dist/server.js` with `NODE_ENV=production`) also passed live Supabase verification (`GET /api/health` -> `200`, `GET /api/events` -> `200` returning `6` events).
+- **All Automated Suites Green**: **18 / 18 test suites/files** (**107 / 107 individual tests**: `77` backend unit/HTTP route tests, `5` PostgreSQL integration/concurrency tests, `25` frontend Vitest/RTL tests) passed cleanly with **0 failures**, **0 skipped**, and **0 warnings/errors** across Prettier, strict TypeScript, ESLint, and production builds. Compiled production server (`node dist/server.js` with `NODE_ENV=production`) also passed live Supabase verification (`GET /api/health` -> `200`, `GET /api/events` -> `200` returning `6` events).
 - **Honest Verification Scope Note**: Live Render `GET /api/health` (`200`, `database: "connected"`) and `GET /api/events` (`200`, returning seeded Supabase events) along with Vercel frontend routes (`/`, `/login`, `/events`, `/register` returning `200`) are verified on deployment `900bc84`. Interactive browser UI walkthrough and screenshot capture (`screenshots/`) are deferred to the user's final manual capture pass against the live deployment.

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import {
   Calendar,
@@ -22,11 +22,23 @@ export function Navbar() {
   const { showToast } = useToast();
   const navigate = useNavigate();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [isScrolled, setIsScrolled] = useState(false);
+
+  useEffect(() => {
+    const handleScroll = () => {
+      setIsScrolled(window.scrollY > 8);
+    };
+    handleScroll();
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', handleScroll);
+    };
+  }, []);
 
   const handleLogout = async () => {
     await logout();
     showToast({ variant: 'info', title: 'Signed out', description: 'Your session has ended.' });
-    void navigate('/login');
+    void navigate('/');
   };
 
   const navLinkClass = ({ isActive }: { isActive: boolean }) =>
@@ -37,45 +49,47 @@ export function Navbar() {
     }`;
 
   return (
-    <header className="sticky top-0 z-40 border-b border-[#EAE2E5] bg-white/95 shadow-2xs backdrop-blur-xs">
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center gap-7">
-          <Link to="/" className="flex items-center transition-opacity hover:opacity-90">
-            <BrandLogo variant="horizontal" theme="maroon" size="sm" />
-          </Link>
+    <header
+      className={`sticky top-0 z-40 border-b bg-white/95 backdrop-blur-xs transition-shadow duration-200 ${
+        isScrolled ? 'border-[#EAE2E5] shadow-md' : 'border-[#EAE2E5] shadow-2xs'
+      }`}
+    >
+      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+        <Link to="/" className="flex shrink-0 items-center transition-opacity hover:opacity-90">
+          <BrandLogo variant="horizontal" theme="maroon" size="sm" />
+        </Link>
 
-          <nav aria-label="Primary navigation" className="hidden items-center gap-1 md:flex">
-            <NavLink to="/" end className={navLinkClass}>
-              <Home className="h-4 w-4" aria-hidden="true" />
-              Home
+        <nav
+          aria-label="Primary navigation"
+          className="hidden items-center justify-center gap-1 md:flex"
+        >
+          <NavLink to="/" end className={navLinkClass}>
+            <Home className="h-4 w-4" aria-hidden="true" />
+            Home
+          </NavLink>
+          <NavLink to="/events" className={navLinkClass}>
+            <Calendar className="h-4 w-4" aria-hidden="true" />
+            Explore Events
+          </NavLink>
+          <NavLink to="/about" className={navLinkClass}>
+            <Info className="h-4 w-4" aria-hidden="true" />
+            About Us
+          </NavLink>
+          {isAuthenticated && (
+            <NavLink to="/my-bookings" className={navLinkClass}>
+              <Ticket className="h-4 w-4" aria-hidden="true" />
+              My Bookings
             </NavLink>
-            <NavLink to="/events" className={navLinkClass}>
-              <Calendar className="h-4 w-4" aria-hidden="true" />
-              Explore Events
+          )}
+          {isAdmin && (
+            <NavLink to="/admin" className={navLinkClass}>
+              <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+              Admin Dashboard
             </NavLink>
-            <Link
-              to="/#why-incubyte"
-              className="inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-semibold text-[#766A70] transition-colors hover:bg-[#F8EDF1]/70 hover:text-[#701C35]"
-            >
-              <Info className="h-4 w-4" aria-hidden="true" />
-              About
-            </Link>
-            {isAuthenticated && (
-              <NavLink to="/my-bookings" className={navLinkClass}>
-                <Ticket className="h-4 w-4" aria-hidden="true" />
-                My Bookings
-              </NavLink>
-            )}
-            {isAdmin && (
-              <NavLink to="/admin" className={navLinkClass}>
-                <ShieldCheck className="h-4 w-4" aria-hidden="true" />
-                Admin Dashboard
-              </NavLink>
-            )}
-          </nav>
-        </div>
+          )}
+        </nav>
 
-        <div className="hidden items-center gap-2.5 md:flex">
+        <div className="hidden shrink-0 items-center gap-2.5 md:flex">
           {isAuthenticated && user ? (
             <>
               <div className="flex items-center gap-2 rounded-xl border border-[#EAE2E5] bg-[#FCFAFB] px-3 py-1.5">
@@ -142,16 +156,16 @@ export function Navbar() {
               <Calendar className="h-4 w-4" aria-hidden="true" />
               Explore Events
             </NavLink>
-            <Link
-              to="/#why-incubyte"
-              className="inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-semibold text-[#766A70] transition-colors hover:bg-[#F8EDF1]/70 hover:text-[#701C35]"
+            <NavLink
+              to="/about"
+              className={navLinkClass}
               onClick={() => {
                 setMobileMenuOpen(false);
               }}
             >
               <Info className="h-4 w-4" aria-hidden="true" />
-              About
-            </Link>
+              About Us
+            </NavLink>
             {isAuthenticated && (
               <NavLink
                 to="/my-bookings"

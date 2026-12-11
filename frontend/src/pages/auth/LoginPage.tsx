@@ -12,6 +12,18 @@ import { useToast } from '../../hooks/useToast';
 import { LoginFormValues, loginSchema } from '../../schemas/auth.schema';
 import { getApiErrorMessage } from '../../services/api/apiClient';
 
+interface AuthRedirectState {
+  from?: string;
+  tickets?: number;
+}
+
+function getSafeReturnPath(rawFrom: string | undefined): string | null {
+  if (!rawFrom || !rawFrom.startsWith('/') || rawFrom.startsWith('//')) {
+    return null;
+  }
+  return rawFrom;
+}
+
 export function LoginPage() {
   const { login } = useAuth();
   const { showToast } = useToast();
@@ -20,7 +32,8 @@ export function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
 
-  const redirectTo = (location.state as { from?: string } | null)?.from ?? '/events';
+  const authState = (location.state as AuthRedirectState | null) ?? null;
+  const requestedPath = getSafeReturnPath(authState?.from);
 
   const {
     register,
@@ -38,8 +51,10 @@ export function LoginPage() {
         variant: 'success',
         title: `Welcome back, ${user.name}`,
       });
-      void navigate(user.role === 'ADMIN' && redirectTo === '/events' ? '/admin' : redirectTo, {
+      const destination = requestedPath ?? (user.role === 'ADMIN' ? '/admin' : '/events');
+      void navigate(destination, {
         replace: true,
+        state: authState?.tickets ? { tickets: authState.tickets } : undefined,
       });
     } catch (error) {
       setServerError(getApiErrorMessage(error, 'Invalid email or password'));
@@ -154,6 +169,7 @@ export function LoginPage() {
               Don&apos;t have an account?{' '}
               <Link
                 to="/register"
+                state={authState}
                 className="font-bold text-[#701C35] transition-colors hover:text-[#4A1024] hover:underline"
               >
                 Create one
