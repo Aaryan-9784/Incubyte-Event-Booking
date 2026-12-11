@@ -28,3 +28,17 @@ export interface RegisterCredentials {
   email: string;
   password: string;
 }
+
+export interface ForgotPasswordPayload {
+  requested: boolean;
+  previewResetUrl?: string;
+}
+
+export interface ResetPasswordCredentials {
+  token: string;
+  password: string;
+}
+
+export interface ResetPasswordPayload {
+  reset: boolean;
+}

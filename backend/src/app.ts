@@ -12,6 +12,7 @@ import { errorHandler, notFoundHandler } from './middleware/errorHandler';
 import { requestLogger } from './middleware/requestLogger';
 import { PrismaBookingRepository } from './repositories/booking.repository';
 import { PrismaEventRepository } from './repositories/event.repository';
+import { PrismaPasswordResetRepository } from './repositories/passwordReset.repository';
 import { PrismaUserRepository } from './repositories/user.repository';
 import { createAuthRouter } from './routes/auth.routes';
 import { createBookingRouter } from './routes/booking.routes';
@@ -21,6 +22,7 @@ import { AuthService } from './services/auth.service';
 import { BookingService } from './services/booking.service';
 import { EventService } from './services/event.service';
 import { JwtTokenService } from './utils/jwt';
+import { LoggingMailer, NodemailerMailer } from './utils/mailer';
 import { BcryptPasswordHasher } from './utils/password';
 
 export interface AppDependencies {
@@ -40,12 +42,32 @@ function buildDefaultDependencies(): Required<
   >
 > {
   const userRepository = new PrismaUserRepository(prisma);
+  const passwordResetRepository = new PrismaPasswordResetRepository(prisma);
   const eventRepository = new PrismaEventRepository(prisma);
   const bookingRepository = new PrismaBookingRepository(prisma);
   const passwordHasher = new BcryptPasswordHasher(env.BCRYPT_SALT_ROUNDS);
   const tokenService = new JwtTokenService(env.JWT_SECRET, env.JWT_EXPIRES_IN);
+  const mailer =
+    env.SMTP_HOST && env.SMTP_USER && env.SMTP_PASS
+      ? new NodemailerMailer({
+          host: env.SMTP_HOST,
+          port: env.SMTP_PORT,
+          secure:
+            env.SMTP_SECURE !== undefined ? env.SMTP_SECURE === 'true' : env.SMTP_PORT === 465,
+          user: env.SMTP_USER,
+          pass: env.SMTP_PASS,
+          fromAddress: env.EMAIL_FROM ?? `Incubyte Event Booking <${env.SMTP_USER}>`,
+        })
+      : new LoggingMailer(env.NODE_ENV !== 'production');
+  const resetBaseUrl = env.ALLOWED_ORIGINS[0] ?? 'http://localhost:5173';
 
-  const authService = new AuthService(userRepository, passwordHasher, tokenService);
+  const authService = new AuthService(userRepository, passwordHasher, tokenService, {
+    passwordResetRepository,
+    mailer,
+    resetBaseUrl,
+    resetTokenTtlMinutes: env.RESET_TOKEN_TTL_MINUTES,
+    includePreviewUrl: env.NODE_ENV !== 'production',
+  });
   const eventService = new EventService(eventRepository);
   const bookingService = new BookingService(bookingRepository);
 

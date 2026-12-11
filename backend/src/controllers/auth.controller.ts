@@ -12,7 +12,12 @@ import {
   setAuthCookies,
   setCsrfCookie,
 } from '../utils/cookies';
-import { LoginBodyDto, RegisterBodyDto } from '../validators/auth.validator';
+import {
+  ForgotPasswordBodyDto,
+  LoginBodyDto,
+  RegisterBodyDto,
+  ResetPasswordBodyDto,
+} from '../validators/auth.validator';
 
 export class AuthController {
   private readonly authService: AuthService;
@@ -56,5 +61,28 @@ export class AuthController {
     clearAuthCookies(res, env.NODE_ENV === 'production');
     sendSuccess(res, 200, { loggedOut: true }, 'Logged out successfully');
     return Promise.resolve();
+  });
+
+  forgotPassword = asyncHandler(async (req: Request, res: Response): Promise<void> => {
+    const body = req.body as ForgotPasswordBodyDto;
+    const result = await this.authService.requestPasswordReset(body);
+    sendSuccess(
+      res,
+      200,
+      result,
+      'If an account exists for that email, a password reset link has been sent.',
+    );
+  });
+
+  resetPassword = asyncHandler(async (req: Request, res: Response): Promise<void> => {
+    const body = req.body as ResetPasswordBodyDto;
+    await this.authService.resetPassword(body);
+    clearAuthCookies(res, env.NODE_ENV === 'production');
+    sendSuccess(
+      res,
+      200,
+      { reset: true },
+      'Password reset successful. You can now sign in with your new password.',
+    );
   });
 }

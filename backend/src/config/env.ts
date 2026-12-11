@@ -41,6 +41,31 @@ const envSchema = z.object({
   JWT_EXPIRES_IN: z.string().min(1).default('1d'),
   FRONTEND_URL: z.string().min(1).default('http://localhost:5173'),
   BCRYPT_SALT_ROUNDS: z.coerce.number().int().min(4).max(14).optional(),
+  SMTP_HOST: z.preprocess(
+    (v) => (typeof v === 'string' && v.trim() === '' ? undefined : v),
+    z.string().trim().min(1).optional(),
+  ),
+  SMTP_PORT: z.preprocess(
+    (v) => (typeof v === 'string' && v.trim() === '' ? undefined : v),
+    z.coerce.number().int().min(1).max(65535).default(587),
+  ),
+  SMTP_SECURE: z.preprocess(
+    (v) => (typeof v === 'string' && v.trim() === '' ? undefined : v),
+    z.enum(['true', 'false']).optional(),
+  ),
+  SMTP_USER: z.preprocess(
+    (v) => (typeof v === 'string' && v.trim() === '' ? undefined : v),
+    z.string().trim().min(1).optional(),
+  ),
+  SMTP_PASS: z.preprocess(
+    (v) => (typeof v === 'string' && v.trim() === '' ? undefined : v),
+    z.string().min(1).optional(),
+  ),
+  EMAIL_FROM: z.preprocess(
+    (v) => (typeof v === 'string' && v.trim() === '' ? undefined : v),
+    z.string().trim().min(1).optional(),
+  ),
+  RESET_TOKEN_TTL_MINUTES: z.coerce.number().int().min(1).max(120).default(15),
 });
 
 export const PRODUCTION_FRONTEND_ORIGIN = 'https://incubyte-event-booking.vercel.app';

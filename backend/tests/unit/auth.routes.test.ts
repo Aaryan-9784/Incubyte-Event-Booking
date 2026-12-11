@@ -340,4 +340,75 @@ describe('Authentication & Authorization HTTP Endpoints', () => {
       expect(blockedRes.headers['access-control-allow-origin']).toBeUndefined();
     });
   });
+
+  describe('POST /api/auth/forgot-password and POST /api/auth/reset-password', () => {
+    it('issues reset link on valid email, resets password, and rejects invalid/reused tokens', async () => {
+      const { InMemoryPasswordResetRepository } =
+        await import('../helpers/inMemoryPasswordResetRepository');
+      const resetRepo = new InMemoryPasswordResetRepository(userRepository);
+      let capturedUrl = '';
+      const resetAuthService = new AuthService(userRepository, passwordHasher, tokenService, {
+        passwordResetRepository: resetRepo,
+        mailer: {
+          sendPasswordResetEmail: ({ resetUrl }) => {
+            capturedUrl = resetUrl;
+            return Promise.resolve();
+          },
+        },
+        resetBaseUrl: 'http://localhost:5173',
+        resetTokenTtlMinutes: 15,
+        includePreviewUrl: false,
+      });
+      const resetController = new AuthController(resetAuthService);
+      const resetMiddleware = createAuthMiddleware({ tokenService, userRepository });
+      const resetApp = createApp({
+        authController: resetController,
+        authMiddleware: resetMiddleware,
+      });
+
+      await request(resetApp).post('/api/auth/register').send(VALID_USER_INPUT);
+
+      const invalidEmailRes = await request(resetApp)
+        .post('/api/auth/forgot-password')
+        .send({ email: 'not-an-email' });
+      expect(invalidEmailRes.status).toBe(400);
+
+      const forgotRes = await request(resetApp)
+        .post('/api/auth/forgot-password')
+        .send({ email: VALID_USER_INPUT.email });
+      const forgotBody = asSuccessBody<{ requested: boolean; previewResetUrl?: string }>(forgotRes);
+      expect(forgotRes.status).toBe(200);
+      expect(forgotBody.data.requested).toBe(true);
+      expect(forgotBody.data.previewResetUrl).toBeUndefined();
+      expect(capturedUrl).toContain('/reset-password?token=');
+
+      const token = new URL(capturedUrl).searchParams.get('token') ?? '';
+
+      const weakRes = await request(resetApp)
+        .post('/api/auth/reset-password')
+        .send({ token, password: 'short' });
+      expect(weakRes.status).toBe(400);
+
+      const resetRes = await request(resetApp)
+        .post('/api/auth/reset-password')
+        .send({ token, password: 'BrandNewPassword!123' });
+      expect(resetRes.status).toBe(200);
+
+      const oldLogin = await request(resetApp)
+        .post('/api/auth/login')
+        .send({ email: VALID_USER_INPUT.email, password: VALID_USER_INPUT.password });
+      expect(oldLogin.status).toBe(401);
+
+      const newLogin = await request(resetApp)
+        .post('/api/auth/login')
+        .send({ email: VALID_USER_INPUT.email, password: 'BrandNewPassword!123' });
+      expect(newLogin.status).toBe(200);
+
+      const reuseRes = await request(resetApp)
+        .post('/api/auth/reset-password')
+        .send({ token, password: 'AnotherPassword!456' });
+      expect(reuseRes.status).toBe(400);
+      expect(asErrorBody(reuseRes).error.code).toBe('INVALID_OR_EXPIRED_RESET_TOKEN');
+    });
+  });
 });

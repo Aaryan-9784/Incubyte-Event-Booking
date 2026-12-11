@@ -108,15 +108,15 @@ npm run format:check
 npm run typecheck
 npm run lint
 npm run build
-npm run test:unit          # 11 suites, 77 unit & Supertest HTTP tests
-npm run test:integration   # 2 suites, 5 PostgreSQL concurrency, rollback & auth tests
+npm run test:unit          # 12 suites, 84 unit & Supertest HTTP tests
+npm run test:integration   # 2 suites, 6 PostgreSQL concurrency, rollback & auth tests
 
 # Frontend verification (frontend/)
 npm run format:check
 npm run typecheck
 npm run lint
 npm run build
-npm test                   # 5 test files, 25 Vitest + React Testing Library tests
+npm test                   # 5 test files, 27 Vitest + React Testing Library tests
 ```
 
 ---

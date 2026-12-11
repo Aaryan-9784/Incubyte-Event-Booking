@@ -104,4 +104,120 @@ describe('AuthService', () => {
       expect('passwordHash' in profile).toBe(false);
     });
   });
+
+  describe('forgotPassword and resetPassword', () => {
+    it('creates a hashed single-use reset token, sends reset link, and updates password cleanly', async () => {
+      await authService.register(SECOND_USER_INPUT);
+      const sentEmails: Array<{ to: string; resetUrl: string }> = [];
+      const mockMailer = {
+        sendPasswordResetEmail: jest.fn((payload: { to: string; resetUrl: string }) => {
+          sentEmails.push(payload);
+          return Promise.resolve();
+        }),
+      };
+      const { InMemoryPasswordResetRepository } =
+        await import('../helpers/inMemoryPasswordResetRepository');
+      const resetRepo = new InMemoryPasswordResetRepository(userRepository);
+
+      const serviceWithReset = new AuthService(userRepository, passwordHasher, tokenService, {
+        passwordResetRepository: resetRepo,
+        mailer: mockMailer,
+        resetBaseUrl: 'http://localhost:5173',
+        resetTokenTtlMinutes: 15,
+        includePreviewUrl: true,
+      });
+
+      const forgotResult = await serviceWithReset.requestPasswordReset({
+        email: SECOND_USER_INPUT.email.toUpperCase(),
+      });
+
+      expect(forgotResult.requested).toBe(true);
+      expect(sentEmails).toHaveLength(1);
+      expect(sentEmails[0].to).toBe('priya@example.com');
+      expect(sentEmails[0].resetUrl).toContain('http://localhost:5173/reset-password?token=');
+      expect(forgotResult.previewResetUrl).toBe(sentEmails[0].resetUrl);
+
+      const tokenParam = new URL(sentEmails[0].resetUrl).searchParams.get('token');
+      expect(tokenParam).toEqual(expect.any(String));
+      expect(resetRepo.findAll()[0].tokenHash).not.toBe(tokenParam);
+
+      // Reset password using valid token
+      const newPassword = 'NewStrongPassword!99';
+      await serviceWithReset.resetPassword({
+        token: tokenParam ?? '',
+        password: newPassword,
+      });
+
+      // Old password no longer works; new password works
+      await expect(
+        serviceWithReset.login({
+          email: SECOND_USER_INPUT.email,
+          password: SECOND_USER_INPUT.password,
+        }),
+      ).rejects.toThrow(UnauthorizedError);
+
+      const loggedIn = await serviceWithReset.login({
+        email: SECOND_USER_INPUT.email,
+        password: newPassword,
+      });
+      expect(loggedIn.user.email).toBe('priya@example.com');
+
+      // Reusing the same single-use token is rejected
+      await expect(
+        serviceWithReset.resetPassword({
+          token: tokenParam ?? '',
+          password: 'AnotherPassword!88',
+        }),
+      ).rejects.toThrow(/invalid or expired/i);
+    });
+
+    it('returns anti-enumeration success for unknown email without emailing or creating tokens', async () => {
+      const mockMailer = {
+        sendPasswordResetEmail: jest.fn(() => Promise.resolve()),
+      };
+      const { InMemoryPasswordResetRepository } =
+        await import('../helpers/inMemoryPasswordResetRepository');
+      const resetRepo = new InMemoryPasswordResetRepository(userRepository);
+
+      const serviceWithReset = new AuthService(userRepository, passwordHasher, tokenService, {
+        passwordResetRepository: resetRepo,
+        mailer: mockMailer,
+        resetBaseUrl: 'https://incubyte-event-booking.vercel.app',
+        includePreviewUrl: false,
+      });
+
+      const result = await serviceWithReset.requestPasswordReset({
+        email: 'nobody@example.com',
+      });
+
+      expect(result.requested).toBe(true);
+      expect(result.previewResetUrl).toBeUndefined();
+      expect(mockMailer.sendPasswordResetEmail).not.toHaveBeenCalled();
+      expect(resetRepo.findAll()).toHaveLength(0);
+    });
+
+    it('rejects expired reset tokens cleanly', async () => {
+      const registered = await authService.register(SECOND_USER_INPUT);
+      const { InMemoryPasswordResetRepository } =
+        await import('../helpers/inMemoryPasswordResetRepository');
+      const resetRepo = new InMemoryPasswordResetRepository(userRepository);
+      const serviceWithReset = new AuthService(userRepository, passwordHasher, tokenService, {
+        passwordResetRepository: resetRepo,
+        mailer: { sendPasswordResetEmail: jest.fn(() => Promise.resolve()) },
+        resetBaseUrl: 'http://localhost:5173',
+        resetTokenTtlMinutes: -5,
+        includePreviewUrl: true,
+      });
+
+      const forgot = await serviceWithReset.requestPasswordReset({ email: registered.user.email });
+      const expiredToken = new URL(forgot.previewResetUrl ?? '').searchParams.get('token') ?? '';
+
+      await expect(
+        serviceWithReset.resetPassword({
+          token: expiredToken,
+          password: 'NewStrongPassword!99',
+        }),
+      ).rejects.toThrow(/invalid or expired/i);
+    });
+  });
 });

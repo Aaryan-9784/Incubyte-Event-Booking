@@ -18,6 +18,7 @@ describe('Authentication Integration Tests (PostgreSQL)', () => {
 
   beforeEach(async () => {
     assertSafeTestDatabase();
+    await prisma.passwordResetToken.deleteMany();
     await prisma.booking.deleteMany();
     await prisma.event.deleteMany();
     await prisma.user.deleteMany();
@@ -96,5 +97,39 @@ describe('Authentication Integration Tests (PostgreSQL)', () => {
       .set('Authorization', `Bearer ${adminToken}`)
       .send(buildCreateEventInput());
     expect(createdRes.status).toBe(201);
+  });
+
+  it('persists hashed password reset token, resets password in PostgreSQL, and blocks token reuse', async () => {
+    const app = createApp();
+    await request(app).post('/api/auth/register').send(VALID_USER_INPUT);
+
+    const forgotRes = await request(app)
+      .post('/api/auth/forgot-password')
+      .send({ email: VALID_USER_INPUT.email });
+    expect(forgotRes.status).toBe(200);
+    const body = asSuccessBody<{ requested: boolean; previewResetUrl?: string }>(forgotRes);
+    expect(body.data.requested).toBe(true);
+    expect(body.data.previewResetUrl).toContain('/reset-password?token=');
+
+    const token = new URL(body.data.previewResetUrl ?? '').searchParams.get('token') ?? '';
+    const resetRes = await request(app)
+      .post('/api/auth/reset-password')
+      .send({ token, password: 'PostgreSQLNewPassword!99' });
+    expect(resetRes.status).toBe(200);
+
+    const oldLogin = await request(app)
+      .post('/api/auth/login')
+      .send({ email: VALID_USER_INPUT.email, password: VALID_USER_INPUT.password });
+    expect(oldLogin.status).toBe(401);
+
+    const newLogin = await request(app)
+      .post('/api/auth/login')
+      .send({ email: VALID_USER_INPUT.email, password: 'PostgreSQLNewPassword!99' });
+    expect(newLogin.status).toBe(200);
+
+    const replayRes = await request(app)
+      .post('/api/auth/reset-password')
+      .send({ token, password: 'AnotherPassword!99' });
+    expect(replayRes.status).toBe(400);
   });
 });

@@ -61,4 +61,54 @@ describe('Authentication Pages', () => {
       expect(loginSpy).toHaveBeenCalledTimes(2);
     });
   });
+
+  it('navigates from login Forgot password link to /forgot-password and submits email', async () => {
+    const user = userEvent.setup();
+    const forgotSpy = vi.spyOn(authService, 'forgotPassword').mockResolvedValue({
+      requested: true,
+      previewResetUrl: 'http://localhost:5173/reset-password?token=demo-token-1234567890',
+    });
+
+    renderWithProviders(undefined, { initialEntries: ['/login'] });
+    await screen.findByRole('heading', { name: /Sign in to your account/i });
+
+    await user.click(screen.getByRole('link', { name: /Forgot password\?/i }));
+    await screen.findByRole('heading', { name: /Forgot your password\?/i });
+
+    await user.type(screen.getByLabelText(/Email address/i), 'aryan@example.com');
+    await user.click(screen.getByRole('button', { name: /Send reset link/i }));
+
+    await waitFor(() => {
+      expect(forgotSpy).toHaveBeenCalledWith('aryan@example.com');
+    });
+    expect(await screen.findByText(/Check your email/i)).toBeInTheDocument();
+  });
+
+  it('validates password match on Reset Password page and submits new password', async () => {
+    const user = userEvent.setup();
+    const resetSpy = vi.spyOn(authService, 'resetPassword').mockResolvedValue({ reset: true });
+
+    renderWithProviders(undefined, {
+      initialEntries: ['/reset-password?token=valid-reset-token-1234567890'],
+    });
+    await screen.findByRole('heading', { name: /Set a new password/i });
+
+    await user.type(screen.getByLabelText(/^New password$/i), 'NewStrongPass123!');
+    await user.type(screen.getByLabelText(/^Confirm new password$/i), 'DifferentPass!');
+    await user.click(screen.getByRole('button', { name: /Update password/i }));
+
+    expect(await screen.findByText(/Passwords do not match/i)).toBeInTheDocument();
+
+    await user.clear(screen.getByLabelText(/^Confirm new password$/i));
+    await user.type(screen.getByLabelText(/^Confirm new password$/i), 'NewStrongPass123!');
+    await user.click(screen.getByRole('button', { name: /Update password/i }));
+
+    await waitFor(() => {
+      expect(resetSpy).toHaveBeenCalledWith({
+        token: 'valid-reset-token-1234567890',
+        password: 'NewStrongPass123!',
+      });
+    });
+    expect(await screen.findByText(/Password reset complete/i)).toBeInTheDocument();
+  });
 });

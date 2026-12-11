@@ -20,6 +20,7 @@ describe('Event & Booking Concurrency Integration Tests (PostgreSQL)', () => {
 
   beforeEach(async () => {
     assertSafeTestDatabase();
+    await prisma.passwordResetToken.deleteMany();
     await prisma.booking.deleteMany();
     await prisma.event.deleteMany();
     await prisma.user.deleteMany();

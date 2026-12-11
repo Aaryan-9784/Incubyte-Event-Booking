@@ -30,6 +30,14 @@ export class InMemoryUserRepository implements IUserRepository {
     return Promise.resolve({ ...record });
   }
 
+  updatePasswordHash(userId: string, passwordHash: string): Promise<void> {
+    const idx = this.users.findIndex((user) => user.id === userId);
+    if (idx !== -1) {
+      this.users[idx] = { ...this.users[idx], passwordHash, updatedAt: new Date() };
+    }
+    return Promise.resolve();
+  }
+
   seed(user: UserRecord): void {
     this.users.push({ ...user });
   }
