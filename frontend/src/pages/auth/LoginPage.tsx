@@ -62,24 +62,24 @@ export function LoginPage() {
   };
 
   return (
-    <div className="animate-fade-up mx-auto max-w-5xl py-4 sm:py-8">
+    <div className="animate-fade-up w-full max-w-4xl">
       <Card className="grid grid-cols-1 overflow-hidden shadow-[0_20px_50px_-24px_rgba(53,16,29,0.28)] lg:grid-cols-12">
         {/* Left Maroon Brand Panel */}
-        <div className="relative flex flex-col justify-between overflow-hidden bg-linear-to-br from-[#701C35] via-[#4A1024] to-[#35101D] p-8 text-white sm:p-10 lg:col-span-5">
+        <div className="relative flex flex-col justify-between overflow-hidden bg-linear-to-br from-[#701C35] via-[#4A1024] to-[#35101D] p-6 text-white sm:p-8 lg:col-span-5">
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute -right-14 -bottom-14 h-56 w-56 rounded-full bg-[#922D4D]/35 blur-xl"
+            className="pointer-events-none absolute -right-14 -bottom-14 h-52 w-52 rounded-full bg-[#922D4D]/35 blur-xl"
           />
 
-          <div className="relative space-y-6">
+          <div className="relative space-y-4">
             <Link to="/" className="inline-flex">
-              <BrandLogo variant="horizontal" theme="white" size="md" />
+              <BrandLogo variant="horizontal" theme="white" size="sm" />
             </Link>
-            <div className="space-y-3 pt-2">
-              <p className="text-xs font-bold tracking-[0.18em] text-[#F8EDF1]/75 uppercase">
+            <div className="space-y-2 pt-1">
+              <p className="text-[11px] font-bold tracking-[0.18em] text-[#F8EDF1]/75 uppercase">
                 Member Access
               </p>
-              <h2 className="font-display text-2xl leading-tight font-extrabold sm:text-3xl">
+              <h2 className="font-display text-2xl leading-tight font-extrabold">
                 Welcome back to unforgettable experiences.
               </h2>
               <p className="text-sm leading-relaxed text-[#F8EDF1]/85">
@@ -89,7 +89,7 @@ export function LoginPage() {
             </div>
           </div>
 
-          <div className="relative mt-8 space-y-3 border-t border-white/15 pt-6 text-xs text-[#F8EDF1]/90">
+          <div className="relative mt-6 space-y-2.5 border-t border-white/15 pt-5 text-xs text-[#F8EDF1]/90">
             <div className="flex items-center gap-2.5">
               <TicketCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span>Instant ticket confirmation with locked capacity</span>
@@ -106,13 +106,13 @@ export function LoginPage() {
         </div>
 
         {/* Right White Form Panel */}
-        <div className="bg-white p-6 sm:p-10 lg:col-span-7">
-          <div className="mx-auto max-w-md">
-            <div className="mb-7">
-              <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-[#F8EDF1] text-[#701C35]">
-                <Lock className="h-5 w-5" aria-hidden="true" />
+        <div className="flex items-center bg-white p-6 sm:p-8 lg:col-span-7">
+          <div className="mx-auto w-full max-w-md">
+            <div className="mb-5">
+              <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-[#F8EDF1] text-[#701C35]">
+                <Lock className="h-4 w-4" aria-hidden="true" />
               </span>
-              <h1 className="font-display mt-4 text-2xl font-extrabold text-[#241A1E]">
+              <h1 className="font-display mt-3 text-2xl font-extrabold text-[#241A1E]">
                 Sign in to your account
               </h1>
               <p className="mt-1 text-sm text-[#766A70]">
@@ -123,18 +123,23 @@ export function LoginPage() {
             {serverError && (
               <div
                 role="alert"
-                className="mb-5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-800"
+                className="mb-4 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-sm font-medium text-rose-800"
               >
                 {serverError}
               </div>
             )}
 
-            <form onSubmit={(e) => void handleSubmit(onSubmit)(e)} noValidate className="space-y-4">
+            <form
+              onSubmit={(e) => void handleSubmit(onSubmit)(e)}
+              noValidate
+              className="space-y-3.5"
+            >
               <Input
                 label="Email address"
                 type="email"
                 autoComplete="email"
                 placeholder="you@example.com"
+                className="py-2"
                 error={errors.email?.message}
                 {...register('email')}
               />
@@ -144,6 +149,7 @@ export function LoginPage() {
                 type={showPassword ? 'text' : 'password'}
                 autoComplete="current-password"
                 placeholder="Enter your password"
+                className="py-2"
                 error={errors.password?.message}
                 rightAdornment={
                   <button
@@ -169,12 +175,12 @@ export function LoginPage() {
                 </Link>
               </div>
 
-              <Button type="submit" size="lg" className="mt-2 w-full" isLoading={isSubmitting}>
+              <Button type="submit" size="md" className="w-full py-2.5" isLoading={isSubmitting}>
                 Sign in
               </Button>
             </form>
 
-            <p className="mt-6 text-center text-sm text-[#766A70]">
+            <p className="mt-5 text-center text-sm text-[#766A70]">
               Don&apos;t have an account?{' '}
               <Link
                 to="/register"
