@@ -3,7 +3,7 @@ import express, { Express } from 'express';
 import rateLimit from 'express-rate-limit';
 import helmet from 'helmet';
 import { prisma } from './config/database';
-import { env } from './config/env';
+import { env, getEffectiveAllowedOrigins } from './config/env';
 import { AuthController } from './controllers/auth.controller';
 import { BookingController } from './controllers/booking.controller';
 import { EventController } from './controllers/event.controller';
@@ -28,6 +28,7 @@ export interface AppDependencies {
   authMiddleware?: AuthMiddleware;
   eventController?: EventController;
   bookingController?: BookingController;
+  allowedOrigins?: string[];
   configureExtraRoutes?: (app: Express) => void;
 }
 
@@ -73,23 +74,51 @@ export function createApp(deps: AppDependencies = {}): Express {
     throw new Error('Failed to initialize application dependencies');
   }
 
-  app.set('trust proxy', 1);
-  app.use(helmet());
-  app.use(
-    cors({
-      origin: (requestOrigin, callback) => {
-        if (!requestOrigin) {
-          callback(null, true);
-          return;
+  const allowedOriginSet = new Set(
+    (deps.allowedOrigins ?? getEffectiveAllowedOrigins(env))
+      .map((origin) => origin.trim().replace(/\/+$/, ''))
+      .filter((origin) => origin.length > 0 && origin !== '*')
+      .map((origin) => {
+        try {
+          return new URL(origin).origin;
+        } catch {
+          return origin;
         }
-        const normalized = requestOrigin.replace(/\/+$/, '');
-        if (env.ALLOWED_ORIGINS.includes(normalized)) {
-          callback(null, true);
-          return;
-        }
+      }),
+  );
+
+  const corsMiddleware = cors({
+    origin: (requestOrigin, callback) => {
+      if (!requestOrigin) {
+        callback(null, true);
+        return;
+      }
+      try {
+        const normalizedOrigin = new URL(requestOrigin).origin;
+        callback(null, allowedOriginSet.has(normalizedOrigin));
+      } catch {
         callback(null, false);
-      },
-      credentials: true,
+      }
+    },
+    credentials: true,
+    methods: ['GET', 'HEAD', 'PUT', 'PATCH', 'POST', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'X-CSRF-Token'],
+    optionsSuccessStatus: 204,
+  });
+
+  app.set('trust proxy', 1);
+  // Ensure CORS runs before Helmet, rate limiters, routes, auth middleware, and error handlers
+  app.use((_req, res, next) => {
+    res.vary('Origin');
+    next();
+  });
+  app.use(corsMiddleware);
+  app.options('*', corsMiddleware, (_req, res) => {
+    res.status(204).end();
+  });
+  app.use(
+    helmet({
+      crossOriginResourcePolicy: { policy: 'cross-origin' },
     }),
   );
   app.use(express.json({ limit: '100kb' }));

@@ -20,17 +20,58 @@ const envSchema = z.object({
   BCRYPT_SALT_ROUNDS: z.coerce.number().int().min(4).max(14).optional(),
 });
 
+export const PRODUCTION_FRONTEND_ORIGIN = 'https://incubyte-event-booking.vercel.app';
+export const LOCAL_DEV_FRONTEND_ORIGIN = 'http://localhost:5173';
+
+function normalizeOrigin(rawOrigin: string): string {
+  const unquoted = rawOrigin
+    .trim()
+    .replace(/^['"]+|['"]+$/g, '')
+    .trim();
+  const parsedUrl = new URL(unquoted);
+  return parsedUrl.origin;
+}
+
 function parseAllowedOrigins(rawFrontendUrl: string): string[] {
-  const origins = rawFrontendUrl
+  const candidates = rawFrontendUrl
     .split(',')
-    .map((item) => item.trim().replace(/\/+$/, ''))
+    .map((item) =>
+      item
+        .trim()
+        .replace(/^['"]+|['"]+$/g, '')
+        .trim(),
+    )
     .filter((item) => item.length > 0);
 
-  for (const origin of origins) {
-    const check = z.string().url().safeParse(origin);
-    if (!check.success) {
-      throw new Error(`Invalid origin in FRONTEND_URL: "${origin}"`);
+  const origins: string[] = [];
+  for (const candidate of candidates) {
+    if (candidate === '*') {
+      throw new Error('Wildcard "*" is not permitted in FRONTEND_URL when credentials are enabled');
     }
+    const check = z.string().url().safeParse(candidate);
+    if (!check.success) {
+      throw new Error(`Invalid origin in FRONTEND_URL: "${candidate}"`);
+    }
+    const canonicalOrigin = normalizeOrigin(candidate);
+    if (!origins.includes(canonicalOrigin)) {
+      origins.push(canonicalOrigin);
+    }
+  }
+
+  return origins;
+}
+
+export function getEffectiveAllowedOrigins(
+  config: Pick<EnvConfig, 'NODE_ENV' | 'ALLOWED_ORIGINS'>,
+): string[] {
+  const origins = [...config.ALLOWED_ORIGINS];
+
+  if (config.NODE_ENV !== 'production' && !origins.includes(LOCAL_DEV_FRONTEND_ORIGIN)) {
+    origins.push(LOCAL_DEV_FRONTEND_ORIGIN);
+  }
+
+  if (!origins.includes(PRODUCTION_FRONTEND_ORIGIN)) {
+    origins.push(PRODUCTION_FRONTEND_ORIGIN);
   }
 
   return origins;
