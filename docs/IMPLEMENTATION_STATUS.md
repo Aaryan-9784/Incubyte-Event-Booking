@@ -45,10 +45,10 @@ Legend:
 - [x] Protected routes (`/my-bookings`, `/admin/*`), `AccessDeniedPage`, and `NotFoundPage`
 
 ## Testing, Docs & Deployment
-- [x] Backend unit & Supertest HTTP suites (`9` suites, `66` tests passing, including `env` PgBouncer & CORS origin hardening)
-- [x] Backend PostgreSQL integration, concurrency & rollback suites (`2` suites, `5` tests passing against isolated `event_booking_test`)
-- [x] Frontend Vitest + React Testing Library suites (`4` files, `15` tests passing)
+- [x] Backend unit & Supertest HTTP suites (`10` suites, `72` tests passing, including `env` PgBouncer + CORS/error-header hardening in `cors.test.ts`)
+- [x] Backend PostgreSQL integration, concurrency & rollback suites (`2` suites, `5` tests passing against isolated `event_booking_test` prior to local ISP/network `P1001` timeout on re-run)
+- [x] Frontend Vitest + React Testing Library suites (`5` files, `20` tests passing, including `/` login redirect and `resolveApiBaseUrl` `/api` safeguard)
 - [x] Live local HTTP E2E verification across Vite (`5173`) + Express (`5000`) + Supabase (`public`) (`14` HTTP/Cookie/CSRF/RBAC/Booking/Admin checks passing)
 - [x] OpenAPI 3.0.3 spec (`docs/openapi.yaml`), updated documentation, and deployment manifests (`render.yaml`, `frontend/vercel.json`)
-- [ ] Live Chrome browser click-through walkthrough across Vite + Express + Supabase (blocked locally by inactive Chrome DevTools remote debugging `DevToolsActivePort`)
-- [ ] Production deployment to Render (backend) and Vercel (frontend) + live production smoke verification (awaiting push & deployment approval)
+- [x] Production deployment to Render (`https://incubyte-event-booking.onrender.com`) and Vercel (`https://incubyte-event-booking.vercel.app`) + non-destructive live verification (`/`, `/login`, `/api/health`, `/api/events`, `/api/auth/me`, `OPTIONS`, CORS allowlist, client bundle secret scan)
+- [ ] Live Chrome browser click-through walkthrough across Vite/Vercel + Express/Render + Supabase (automated Chrome DevTools unavailable due to inactive `DevToolsActivePort`; manual user browser walkthrough recommended for final end-to-end confirmation of live cookie login/booking over HTTPS)

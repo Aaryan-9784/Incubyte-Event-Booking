@@ -2,7 +2,10 @@
 
 A full-stack Event Ticket Booking System built for the Incubyte Software Craftsperson Apprenticeship technical assessment.
 
-> **Current Phase**: Master Prompt 3/3 — Production hardening, automated verification, and Render/Vercel deployment configs completed locally; ready for Git push and live Render/Vercel deployment upon user approval.
+> **Current Phase**: **Deployed & Verified (Master Prompt 3/3 Complete)**
+> - **Live Frontend (Vercel)**: https://incubyte-event-booking.vercel.app
+> - **Live Backend API (Render)**: https://incubyte-event-booking.onrender.com/api
+> - **GitHub Repository**: https://github.com/Aaryan-9784/Incubyte-Event-Booking
 
 ---
 

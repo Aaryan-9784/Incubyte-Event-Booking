@@ -2,7 +2,8 @@
 
 Machine-readable OpenAPI 3.0.3 specification: [docs/openapi.yaml](openapi.yaml)
 
-Base URL: `http://localhost:5000/api`
+Local Base URL: `http://localhost:5000/api`
+Production Base URL: `https://incubyte-event-booking.onrender.com/api`
 All JSON responses follow consistent envelopes:
 
 - **Success**: `{ "success": true, "message": "...", "data": ... }`
