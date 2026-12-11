@@ -116,7 +116,7 @@ npm run format:check
 npm run typecheck
 npm run lint
 npm run build
-npm test                   # 5 test files, 20 Vitest + React Testing Library tests
+npm test                   # 5 test files, 21 Vitest + React Testing Library tests
 ```
 
 ---
@@ -127,7 +127,7 @@ Application UI flows are deployed live at https://incubyte-event-booking.vercel.
 
 | Screen                 | Target Path                                 | Route           | Description                                                  |
 | ---------------------- | ------------------------------------------- | --------------- | ------------------------------------------------------------ |
-| Login                  | `screenshots/01-login.png`                  | `/login`        | Sign-in form (`/` entry for signed-out visitors)             |
+| Login                  | `screenshots/01-login.png`                  | `/login`        | Split-screen Maroon + White sign-in experience               |
 | Registration           | `screenshots/02-register.png`               | `/register`     | User registration form with validation                       |
 | Events Dashboard       | `screenshots/03-events-dashboard.png`       | `/events`       | Upcoming events grid with search, filters, and sort dropdown |
 | Event Details          | `screenshots/04-event-details.png`          | `/events/:id`   | Event breakdown, seat availability, and quantity selector    |
@@ -149,7 +149,6 @@ Application UI flows are deployed live at https://incubyte-event-booking.vercel.
 - [Database & Concurrency Design](docs/DATABASE_DESIGN.md)
 - [Setup & Deployment Guide](docs/SETUP_AND_TESTING.md)
 - [Testing Guide](docs/TESTING_GUIDE.md)
-- [Implementation Status Checklist](docs/IMPLEMENTATION_STATUS.md)
 
 ---
 

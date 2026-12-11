@@ -1,4 +1,4 @@
-import { RotateCcw, Search } from 'lucide-react';
+import { RotateCcw, Search, SlidersHorizontal } from 'lucide-react';
 import {
   EVENT_CATEGORIES,
   EventCategory,
@@ -47,8 +47,16 @@ export function EventFilters({ filters, onChange, onReset }: EventFiltersProps) 
   const currentSortValue = `${filters.sortBy ?? 'eventDateTime'}:${filters.order ?? 'asc'}`;
 
   return (
-    <Card className="p-4 sm:p-5">
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+    <Card className="p-5 sm:p-6">
+      <div className="mb-4 flex items-center justify-between gap-2 border-b border-[#EAE2E5] pb-3">
+        <div className="flex items-center gap-2 text-sm font-bold text-[#241A1E]">
+          <SlidersHorizontal className="h-4 w-4 text-[#701C35]" aria-hidden="true" />
+          Search &amp; Filter Events
+        </div>
+        <span className="text-xs text-[#766A70]">Live database filtering</span>
+      </div>
+
+      <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
         <div className="relative">
           <Input
             label="Search event"
@@ -57,7 +65,7 @@ export function EventFilters({ filters, onChange, onReset }: EventFiltersProps) 
             onChange={(e) => {
               updateField('name', e.target.value);
             }}
-            rightAdornment={<Search className="h-4 w-4 text-slate-400" aria-hidden="true" />}
+            rightAdornment={<Search className="h-4 w-4 text-[#766A70]" aria-hidden="true" />}
           />
         </div>
 
@@ -80,7 +88,7 @@ export function EventFilters({ filters, onChange, onReset }: EventFiltersProps) 
           }}
         />
 
-        <div className="grid grid-cols-2 gap-2">
+        <div className="grid grid-cols-2 gap-2.5">
           <Input
             label="Min price (₹)"
             type="number"
@@ -104,7 +112,7 @@ export function EventFilters({ filters, onChange, onReset }: EventFiltersProps) 
         </div>
       </div>
 
-      <div className="mt-3 grid grid-cols-1 items-end gap-3 sm:grid-cols-2 lg:grid-cols-5">
+      <div className="mt-4 grid grid-cols-1 items-end gap-3.5 sm:grid-cols-2 lg:grid-cols-5">
         <Input
           label="From date"
           type="date"
@@ -137,14 +145,14 @@ export function EventFilters({ filters, onChange, onReset }: EventFiltersProps) 
           }}
         />
 
-        <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2 text-sm text-slate-700">
+        <label className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-[#EAE2E5] bg-[#FCFAFB] px-3.5 py-2.5 text-sm font-medium text-[#241A1E] transition-colors hover:border-[#922D4D]/40 hover:bg-[#F8EDF1]/50">
           <input
             type="checkbox"
             checked={Boolean(filters.availableOnly)}
             onChange={(e) => {
               updateField('availableOnly', e.target.checked);
             }}
-            className="h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+            className="h-4 w-4 rounded border-[#EAE2E5] accent-[#701C35] focus:ring-[#701C35]"
           />
           Available seats only
         </label>
@@ -152,7 +160,7 @@ export function EventFilters({ filters, onChange, onReset }: EventFiltersProps) 
         <div className="flex justify-end">
           <Button variant="outline" size="md" className="w-full" onClick={onReset}>
             <RotateCcw className="h-4 w-4" aria-hidden="true" />
-            Reset Filters
+            Clear Filters
           </Button>
         </div>
       </div>

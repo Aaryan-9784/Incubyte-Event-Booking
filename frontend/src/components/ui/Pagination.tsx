@@ -15,11 +15,11 @@ export function Pagination({ pagination, onPageChange }: PaginationProps) {
   return (
     <nav
       aria-label="Pagination"
-      className="flex flex-col items-center justify-between gap-3 border-t border-slate-200 pt-4 sm:flex-row"
+      className="flex flex-col items-center justify-between gap-3 border-t border-[#EAE2E5] pt-5 sm:flex-row"
     >
-      <p className="text-sm text-slate-600">
-        Page <span className="font-semibold text-slate-900">{pagination.page}</span> of{' '}
-        <span className="font-semibold text-slate-900">{pagination.totalPages}</span> (
+      <p className="text-sm text-[#766A70]">
+        Page <span className="font-semibold text-[#241A1E]">{pagination.page}</span> of{' '}
+        <span className="font-semibold text-[#241A1E]">{pagination.totalPages}</span> (
         {pagination.totalItems} total)
       </p>
 

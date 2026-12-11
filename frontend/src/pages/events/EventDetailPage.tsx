@@ -1,8 +1,17 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, Calendar, CheckCircle2, MapPin, Ticket, Users } from 'lucide-react';
+import {
+  ArrowLeft,
+  Calendar,
+  CheckCircle2,
+  MapPin,
+  ShieldCheck,
+  Ticket,
+  Users,
+} from 'lucide-react';
 import { ErrorState } from '../../components/common/ErrorState';
 import { LoadingState } from '../../components/common/LoadingState';
+import { EventCoverImage } from '../../components/events/EventCoverImage';
 import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
@@ -80,87 +89,112 @@ export function EventDetailPage() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="animate-fade-up space-y-6">
       <Link
         to="/events"
-        className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 hover:text-slate-900"
+        className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#766A70] transition-colors hover:text-[#701C35]"
       >
         <ArrowLeft className="h-4 w-4" aria-hidden="true" />
         Back to upcoming events
       </Link>
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-        <Card className="p-6 sm:p-8 lg:col-span-2">
-          <div className="flex flex-wrap items-center gap-2.5">
-            <Badge variant="primary">{formatCategoryLabel(event.category)}</Badge>
-            <span className="text-xs font-medium text-slate-400">{event.eventCode}</span>
-            {started ? (
-              <Badge variant="neutral">Started</Badge>
-            ) : soldOut ? (
-              <Badge variant="danger">Sold Out</Badge>
-            ) : (
-              <Badge variant="success">{event.availableSeats} seats left</Badge>
-            )}
+      <div className="grid grid-cols-1 gap-7 lg:grid-cols-3">
+        <Card className="overflow-hidden lg:col-span-2">
+          <div className="aspect-[21/9] w-full overflow-hidden">
+            <EventCoverImage
+              category={event.category}
+              name={event.name}
+              eventCode={event.eventCode}
+              className="h-full w-full"
+            />
           </div>
 
-          <h1 className="mt-4 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
-            {event.name}
-          </h1>
+          <div className="p-6 sm:p-8">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <Badge variant="primary">{formatCategoryLabel(event.category)}</Badge>
+              <span className="font-mono text-xs font-medium text-[#766A70]">
+                {event.eventCode}
+              </span>
+              {started ? (
+                <Badge variant="neutral">Started</Badge>
+              ) : soldOut ? (
+                <Badge variant="danger">Sold Out</Badge>
+              ) : (
+                <Badge variant="success">{event.availableSeats} seats left</Badge>
+              )}
+            </div>
 
-          <div className="mt-5 grid grid-cols-1 gap-4 rounded-xl border border-slate-200 bg-slate-50 p-4 sm:grid-cols-3">
-            <div className="flex items-start gap-2.5">
-              <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-blue-600" aria-hidden="true" />
-              <div>
-                <p className="text-xs font-medium text-slate-500">Venue</p>
-                <p className="text-sm font-semibold text-slate-900">{event.venue}</p>
-              </div>
-            </div>
-            <div className="flex items-start gap-2.5">
-              <Calendar className="mt-0.5 h-4 w-4 shrink-0 text-blue-600" aria-hidden="true" />
-              <div>
-                <p className="text-xs font-medium text-slate-500">Date &amp; Time</p>
-                <p className="text-sm font-semibold text-slate-900">
-                  {formatDateTime(event.eventDateTime)}
-                </p>
-              </div>
-            </div>
-            <div className="flex items-start gap-2.5">
-              <Users className="mt-0.5 h-4 w-4 shrink-0 text-blue-600" aria-hidden="true" />
-              <div>
-                <p className="text-xs font-medium text-slate-500">Capacity</p>
-                <p className="text-sm font-semibold text-slate-900">
-                  {event.availableSeats} / {event.totalSeats} available
-                </p>
-              </div>
-            </div>
-          </div>
+            <h1 className="font-display mt-4 text-2xl font-extrabold tracking-tight text-[#241A1E] sm:text-3xl">
+              {event.name}
+            </h1>
 
-          <div className="mt-6">
-            <h2 className="text-base font-semibold text-slate-900">About this event</h2>
-            <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-slate-600">
-              {event.description}
-            </p>
+            <div className="mt-6 grid grid-cols-1 gap-4 rounded-2xl border border-[#EAE2E5] bg-[#FCFAFB] p-4 sm:grid-cols-3">
+              <div className="flex items-start gap-3">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#F8EDF1] text-[#701C35]">
+                  <MapPin className="h-4 w-4" aria-hidden="true" />
+                </span>
+                <div>
+                  <p className="text-xs font-medium text-[#766A70]">Venue</p>
+                  <p className="text-sm font-bold text-[#241A1E]">{event.venue}</p>
+                </div>
+              </div>
+              <div className="flex items-start gap-3">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#F8EDF1] text-[#701C35]">
+                  <Calendar className="h-4 w-4" aria-hidden="true" />
+                </span>
+                <div>
+                  <p className="text-xs font-medium text-[#766A70]">Date &amp; Time</p>
+                  <p className="text-sm font-bold text-[#241A1E]">
+                    {formatDateTime(event.eventDateTime)}
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-start gap-3">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#F8EDF1] text-[#701C35]">
+                  <Users className="h-4 w-4" aria-hidden="true" />
+                </span>
+                <div>
+                  <p className="text-xs font-medium text-[#766A70]">Capacity</p>
+                  <p className="text-sm font-bold text-[#241A1E]">
+                    {event.availableSeats} / {event.totalSeats} available
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div className="mt-7 border-t border-[#EAE2E5] pt-6">
+              <h2 className="font-display text-base font-bold text-[#241A1E]">About this event</h2>
+              <p className="mt-2.5 whitespace-pre-line text-sm leading-relaxed text-[#766A70]">
+                {event.description}
+              </p>
+            </div>
           </div>
         </Card>
 
-        <Card className="h-fit p-6">
-          <h2 className="text-lg font-semibold text-slate-900">Reserve Tickets</h2>
-          <p className="mt-1 text-2xl font-bold text-slate-900">
-            {formatCurrency(event.ticketPrice)}
-            <span className="text-sm font-normal text-slate-500"> / ticket</span>
-          </p>
+        <Card className="h-fit border-[#EAE2E5] p-6 lg:sticky lg:top-24">
+          <div className="border-b border-[#EAE2E5] pb-4">
+            <span className="text-xs font-bold tracking-[0.14em] text-[#701C35] uppercase">
+              Booking Summary
+            </span>
+            <h2 className="font-display mt-1 text-lg font-bold text-[#241A1E]">Reserve Tickets</h2>
+            <p className="mt-2 font-display text-3xl font-extrabold text-[#241A1E]">
+              {formatCurrency(event.ticketPrice)}
+              <span className="text-sm font-normal text-[#766A70]"> / ticket</span>
+            </p>
+          </div>
 
           {confirmedBooking && (
             <div
               role="status"
-              className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900"
+              className="mt-4 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900"
             >
-              <div className="flex items-center gap-2 font-semibold">
-                <CheckCircle2 className="h-4 w-4 text-emerald-600" aria-hidden="true" />
+              <div className="flex items-center gap-2 font-bold">
+                <CheckCircle2 className="h-4 w-4 text-emerald-700" aria-hidden="true" />
                 Booking Confirmed
               </div>
-              <p className="mt-1 text-xs">
-                Reference: <span className="font-mono">{confirmedBooking.bookingId}</span>
+              <p className="mt-1.5 text-xs">
+                Reference:{' '}
+                <span className="font-mono font-semibold">{confirmedBooking.bookingId}</span>
               </p>
               <p className="mt-1 text-xs">
                 Total charged: <strong>{formatCurrency(confirmedBooking.totalPrice)}</strong> (
@@ -168,7 +202,7 @@ export function EventDetailPage() {
               </p>
               <Link
                 to="/my-bookings"
-                className="mt-2 inline-block text-xs font-semibold text-emerald-700 underline"
+                className="mt-2.5 inline-block text-xs font-bold text-emerald-800 underline hover:text-emerald-950"
               >
                 View in My Bookings →
               </Link>
@@ -178,7 +212,7 @@ export function EventDetailPage() {
           {bookingError && (
             <div
               role="alert"
-              className="mt-4 rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-700"
+              className="mt-4 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-sm text-rose-800"
             >
               {bookingError}
             </div>
@@ -188,7 +222,7 @@ export function EventDetailPage() {
             <div>
               <label
                 htmlFor="ticket-quantity"
-                className="mb-1.5 block text-sm font-medium text-slate-700"
+                className="mb-2 block text-sm font-semibold text-[#241A1E]"
               >
                 Number of tickets
               </label>
@@ -219,7 +253,7 @@ export function EventDetailPage() {
                       setTickets(Math.min(Math.max(1, parsed), maxSelectable));
                     }
                   }}
-                  className="w-20 rounded-lg border border-slate-300 px-3 py-1.5 text-center text-sm font-semibold text-slate-900"
+                  className="w-20 rounded-xl border border-[#EAE2E5] bg-white px-3 py-2 text-center text-sm font-bold text-[#241A1E] focus:border-[#701C35] focus:outline-none focus:ring-2 focus:ring-[#701C35]/15"
                 />
                 <Button
                   variant="outline"
@@ -233,19 +267,22 @@ export function EventDetailPage() {
                   +
                 </Button>
               </div>
-              <p className="mt-1 text-xs text-slate-500">
+              <p className="mt-1.5 text-xs text-[#766A70]">
                 Maximum selectable right now: {event.availableSeats}
               </p>
             </div>
 
-            <div className="rounded-lg border border-slate-200 bg-slate-50 p-3.5">
+            <div className="rounded-2xl border border-[#922D4D]/20 bg-[#F8EDF1] p-4">
               <div className="flex items-center justify-between text-sm">
-                <span className="text-slate-600">
+                <span className="font-medium text-[#701C35]">
                   {safeQuantity} × {formatCurrency(event.ticketPrice)}
                 </span>
-                <span className="font-bold text-slate-900">{formatCurrency(estimatedTotal)}</span>
+                <span className="font-display text-lg font-extrabold text-[#35101D]">
+                  {formatCurrency(estimatedTotal)}
+                </span>
               </div>
-              <p className="mt-1 text-xs text-slate-500">
+              <p className="mt-1.5 flex items-center gap-1.5 text-xs text-[#766A70]">
+                <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-[#701C35]" aria-hidden="true" />
                 Final total is securely calculated on the server.
               </p>
             </div>

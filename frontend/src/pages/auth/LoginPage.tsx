@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Eye, EyeOff, LogIn } from 'lucide-react';
+import { CalendarCheck, Eye, EyeOff, Lock, ShieldCheck, TicketCheck } from 'lucide-react';
+import { BrandLogo } from '../../components/brand/BrandLogo';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
 import { Input } from '../../components/ui/Input';
@@ -46,69 +47,120 @@ export function LoginPage() {
   };
 
   return (
-    <div className="mx-auto flex max-w-md flex-col justify-center py-8">
-      <Card className="p-6 sm:p-8">
-        <div className="mb-6 text-center">
-          <div className="mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
-            <LogIn className="h-5 w-5" aria-hidden="true" />
+    <div className="animate-fade-up mx-auto max-w-5xl py-4 sm:py-8">
+      <Card className="grid grid-cols-1 overflow-hidden shadow-[0_20px_50px_-24px_rgba(53,16,29,0.28)] lg:grid-cols-12">
+        {/* Left Maroon Brand Panel */}
+        <div className="relative flex flex-col justify-between overflow-hidden bg-linear-to-br from-[#701C35] via-[#4A1024] to-[#35101D] p-8 text-white sm:p-10 lg:col-span-5">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -right-14 -bottom-14 h-56 w-56 rounded-full bg-[#922D4D]/35 blur-xl"
+          />
+
+          <div className="relative space-y-6">
+            <Link to="/" className="inline-flex">
+              <BrandLogo variant="horizontal" theme="white" size="md" />
+            </Link>
+            <div className="space-y-3 pt-2">
+              <p className="text-xs font-bold tracking-[0.18em] text-[#F8EDF1]/75 uppercase">
+                Member Access
+              </p>
+              <h2 className="font-display text-2xl leading-tight font-extrabold sm:text-3xl">
+                Welcome back to unforgettable experiences.
+              </h2>
+              <p className="text-sm leading-relaxed text-[#F8EDF1]/85">
+                Access your reserved tickets, track live seat availability, and manage upcoming
+                event bookings seamlessly.
+              </p>
+            </div>
           </div>
-          <h1 className="text-2xl font-bold text-slate-900">Sign in to your account</h1>
-          <p className="mt-1 text-sm text-slate-600">
-            Discover upcoming events and manage your ticket bookings.
-          </p>
+
+          <div className="relative mt-8 space-y-3 border-t border-white/15 pt-6 text-xs text-[#F8EDF1]/90">
+            <div className="flex items-center gap-2.5">
+              <TicketCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>Instant ticket confirmation with locked capacity</span>
+            </div>
+            <div className="flex items-center gap-2.5">
+              <CalendarCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>Self-service cancellations before events begin</span>
+            </div>
+            <div className="flex items-center gap-2.5">
+              <ShieldCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>Protected with HttpOnly cookie &amp; CSRF security</span>
+            </div>
+          </div>
         </div>
 
-        {serverError && (
-          <div
-            role="alert"
-            className="mb-4 rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-700"
-          >
-            {serverError}
-          </div>
-        )}
+        {/* Right White Form Panel */}
+        <div className="bg-white p-6 sm:p-10 lg:col-span-7">
+          <div className="mx-auto max-w-md">
+            <div className="mb-7">
+              <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-[#F8EDF1] text-[#701C35]">
+                <Lock className="h-5 w-5" aria-hidden="true" />
+              </span>
+              <h1 className="font-display mt-4 text-2xl font-extrabold text-[#241A1E]">
+                Sign in to your account
+              </h1>
+              <p className="mt-1 text-sm text-[#766A70]">
+                Discover upcoming events and manage your ticket bookings.
+              </p>
+            </div>
 
-        <form onSubmit={(e) => void handleSubmit(onSubmit)(e)} noValidate className="space-y-4">
-          <Input
-            label="Email address"
-            type="email"
-            autoComplete="email"
-            placeholder="you@example.com"
-            error={errors.email?.message}
-            {...register('email')}
-          />
-
-          <Input
-            label="Password"
-            type={showPassword ? 'text' : 'password'}
-            autoComplete="current-password"
-            placeholder="Enter your password"
-            error={errors.password?.message}
-            rightAdornment={
-              <button
-                type="button"
-                aria-label={showPassword ? 'Hide password' : 'Show password'}
-                onClick={() => {
-                  setShowPassword((prev) => !prev);
-                }}
-                className="rounded p-1 text-slate-400 hover:text-slate-600"
+            {serverError && (
+              <div
+                role="alert"
+                className="mb-5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-800"
               >
-                {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-              </button>
-            }
-            {...register('password')}
-          />
+                {serverError}
+              </div>
+            )}
 
-          <Button type="submit" className="w-full" isLoading={isSubmitting}>
-            Sign in
-          </Button>
-        </form>
+            <form onSubmit={(e) => void handleSubmit(onSubmit)(e)} noValidate className="space-y-4">
+              <Input
+                label="Email address"
+                type="email"
+                autoComplete="email"
+                placeholder="you@example.com"
+                error={errors.email?.message}
+                {...register('email')}
+              />
 
-        <p className="mt-6 text-center text-sm text-slate-600">
-          Don&apos;t have an account?{' '}
-          <Link to="/register" className="font-semibold text-blue-600 hover:text-blue-700">
-            Create one
-          </Link>
-        </p>
+              <Input
+                label="Password"
+                type={showPassword ? 'text' : 'password'}
+                autoComplete="current-password"
+                placeholder="Enter your password"
+                error={errors.password?.message}
+                rightAdornment={
+                  <button
+                    type="button"
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    onClick={() => {
+                      setShowPassword((prev) => !prev);
+                    }}
+                    className="rounded-lg p-1 text-[#766A70] transition-colors hover:bg-[#F8EDF1] hover:text-[#701C35]"
+                  >
+                    {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </button>
+                }
+                {...register('password')}
+              />
+
+              <Button type="submit" size="lg" className="mt-2 w-full" isLoading={isSubmitting}>
+                Sign in
+              </Button>
+            </form>
+
+            <p className="mt-6 text-center text-sm text-[#766A70]">
+              Don&apos;t have an account?{' '}
+              <Link
+                to="/register"
+                className="font-bold text-[#701C35] transition-colors hover:text-[#4A1024] hover:underline"
+              >
+                Create one
+              </Link>
+            </p>
+          </div>
+        </div>
       </Card>
     </div>
   );

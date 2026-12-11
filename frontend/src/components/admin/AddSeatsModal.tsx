@@ -59,9 +59,9 @@ export function AddSeatsModal({ event, onClose }: AddSeatsModalProps) {
     <Modal isOpen={event !== null} onClose={handleClose} title="Add Additional Seats">
       {event && (
         <form onSubmit={(e) => void handleSubmit(onSubmit)(e)} noValidate className="space-y-4">
-          <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm">
-            <p className="font-semibold text-slate-900">{event.name}</p>
-            <p className="mt-0.5 text-xs text-slate-600">
+          <div className="rounded-xl border border-[#922D4D]/25 bg-[#F8EDF1] p-3.5 text-sm">
+            <p className="font-bold text-[#35101D]">{event.name}</p>
+            <p className="mt-0.5 text-xs font-medium text-[#701C35]">
               Current capacity: {event.availableSeats} available / {event.totalSeats} total
             </p>
           </div>
@@ -69,7 +69,7 @@ export function AddSeatsModal({ event, onClose }: AddSeatsModalProps) {
           {serverError && (
             <div
               role="alert"
-              className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700"
+              className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-medium text-rose-800"
             >
               {serverError}
             </div>
@@ -84,7 +84,7 @@ export function AddSeatsModal({ event, onClose }: AddSeatsModalProps) {
             {...register('seats')}
           />
 
-          <div className="flex justify-end gap-2 pt-2">
+          <div className="flex justify-end gap-2.5 pt-2">
             <Button variant="outline" onClick={handleClose} disabled={isSubmitting}>
               Cancel
             </Button>

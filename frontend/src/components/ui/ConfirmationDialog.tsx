@@ -27,11 +27,11 @@ export function ConfirmationDialog({
 }: ConfirmationDialogProps) {
   return (
     <Modal isOpen={isOpen} onClose={onCancel} title={title}>
-      <div className="flex items-start gap-3">
-        <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-red-50 text-red-600">
+      <div className="flex items-start gap-3.5">
+        <div className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-rose-50 text-rose-700">
           <AlertTriangle className="h-5 w-5" aria-hidden="true" />
         </div>
-        <p className="text-sm leading-relaxed text-slate-600">{description}</p>
+        <p className="text-sm leading-relaxed text-[#766A70]">{description}</p>
       </div>
 
       <div className="mt-6 flex justify-end gap-3">

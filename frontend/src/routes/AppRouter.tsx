@@ -1,9 +1,9 @@
-import { Navigate, Route, Routes } from 'react-router-dom';
+import { Route, Routes } from 'react-router-dom';
 import { ProtectedRoute } from '../components/auth/ProtectedRoute';
-import { LoadingState } from '../components/common/LoadingState';
 import { AppLayout } from '../components/layout/AppLayout';
-import { useAuth } from '../hooks/useAuth';
 import { AccessDeniedPage } from '../pages/AccessDeniedPage';
+import { HomePage } from '../pages/HomePage';
+import { NotFoundPage } from '../pages/NotFoundPage';
 import { AdminDashboardPage } from '../pages/admin/AdminDashboardPage';
 import { AdminEventFormPage } from '../pages/admin/AdminEventFormPage';
 import { AdminEventsPage } from '../pages/admin/AdminEventsPage';
@@ -12,31 +12,12 @@ import { RegisterPage } from '../pages/auth/RegisterPage';
 import { MyBookingsPage } from '../pages/bookings/MyBookingsPage';
 import { EventDetailPage } from '../pages/events/EventDetailPage';
 import { EventsDashboardPage } from '../pages/events/EventsDashboardPage';
-import { NotFoundPage } from '../pages/NotFoundPage';
-
-function HomeRedirect() {
-  const { isAuthenticated, isAdmin, isLoading } = useAuth();
-
-  if (isLoading) {
-    return (
-      <div className="mx-auto max-w-4xl px-4 py-12">
-        <LoadingState message="Checking session..." />
-      </div>
-    );
-  }
-
-  if (!isAuthenticated) {
-    return <Navigate to="/login" replace />;
-  }
-
-  return <Navigate to={isAdmin ? '/admin' : '/events'} replace />;
-}
 
 export function AppRouter() {
   return (
     <AppLayout>
       <Routes>
-        <Route path="/" element={<HomeRedirect />} />
+        <Route path="/" element={<HomePage />} />
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
         <Route path="/events" element={<EventsDashboardPage />} />

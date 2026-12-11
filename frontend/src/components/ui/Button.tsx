@@ -13,19 +13,21 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 
 const variantClasses: Record<ButtonVariant, string> = {
   primary:
-    'bg-blue-600 text-white hover:bg-blue-700 focus-visible:ring-blue-500 border-transparent',
+    'bg-[#701C35] text-white border-transparent shadow-xs hover:bg-[#4A1024] focus-visible:ring-[#701C35]',
   secondary:
-    'bg-slate-900 text-white hover:bg-slate-800 focus-visible:ring-slate-500 border-transparent',
-  outline: 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50 focus-visible:ring-blue-500',
-  danger: 'bg-red-600 text-white hover:bg-red-700 focus-visible:ring-red-500 border-transparent',
+    'bg-[#35101D] text-white border-transparent shadow-xs hover:bg-[#4A1024] focus-visible:ring-[#701C35]',
+  outline:
+    'bg-white text-[#241A1E] border-[#EAE2E5] hover:bg-[#F8EDF1] hover:border-[#922D4D]/40 hover:text-[#701C35] focus-visible:ring-[#701C35]',
+  danger:
+    'bg-[#BE123C] text-white border-transparent hover:bg-[#9F1239] focus-visible:ring-rose-600',
   ghost:
-    'bg-transparent text-slate-700 hover:bg-slate-100 focus-visible:ring-slate-400 border-transparent',
+    'bg-transparent text-[#241A1E] border-transparent hover:bg-[#F8EDF1] hover:text-[#701C35] focus-visible:ring-[#701C35]',
 };
 
 const sizeClasses: Record<ButtonSize, string> = {
-  sm: 'px-3 py-1.5 text-xs',
+  sm: 'px-3.5 py-1.5 text-xs',
   md: 'px-4 py-2 text-sm',
-  lg: 'px-5 py-2.5 text-base',
+  lg: 'px-5 py-2.5 text-sm sm:text-base',
 };
 
 export function Button({
@@ -42,7 +44,7 @@ export function Button({
     <button
       type={type}
       disabled={Boolean(disabled) || isLoading}
-      className={`inline-flex items-center justify-center gap-2 rounded-lg border font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 ${variantClasses[variant]} ${sizeClasses[size]} ${className}`}
+      className={`inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl border font-semibold transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50 ${variantClasses[variant]} ${sizeClasses[size]} ${className}`}
       {...props}
     >
       {isLoading && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
