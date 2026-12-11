@@ -1,5 +1,6 @@
 import { PrismaClient } from '@prisma/client';
 import { env } from './env';
+import { logger } from './logger';
 
 const globalForPrisma = globalThis as unknown as {
   prisma?: PrismaClient;
@@ -22,6 +23,18 @@ if (env.NODE_ENV !== 'production') {
 
 export async function connectDatabase(): Promise<void> {
   await prisma.$connect();
+}
+
+export async function checkDatabaseReadiness(): Promise<boolean> {
+  try {
+    await prisma.$queryRaw`SELECT 1`;
+    return true;
+  } catch (error: unknown) {
+    logger.error('Database readiness check failed', {
+      error: error instanceof Error ? error.message : String(error),
+    });
+    return false;
+  }
 }
 
 export async function disconnectDatabase(): Promise<void> {

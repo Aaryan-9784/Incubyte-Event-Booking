@@ -2,7 +2,7 @@ import cors from 'cors';
 import express, { Express } from 'express';
 import rateLimit from 'express-rate-limit';
 import helmet from 'helmet';
-import { prisma } from './config/database';
+import { checkDatabaseReadiness, prisma } from './config/database';
 import { env, getEffectiveAllowedOrigins } from './config/env';
 import { AuthController } from './controllers/auth.controller';
 import { BookingController } from './controllers/booking.controller';
@@ -16,7 +16,7 @@ import { PrismaUserRepository } from './repositories/user.repository';
 import { createAuthRouter } from './routes/auth.routes';
 import { createBookingRouter } from './routes/booking.routes';
 import { createEventRouter } from './routes/event.routes';
-import { createHealthRouter } from './routes/health.routes';
+import { createHealthRouter, DatabaseHealthCheck } from './routes/health.routes';
 import { AuthService } from './services/auth.service';
 import { BookingService } from './services/booking.service';
 import { EventService } from './services/event.service';
@@ -28,6 +28,7 @@ export interface AppDependencies {
   authMiddleware?: AuthMiddleware;
   eventController?: EventController;
   bookingController?: BookingController;
+  checkDatabaseHealth?: DatabaseHealthCheck;
   allowedOrigins?: string[];
   configureExtraRoutes?: (app: Express) => void;
 }
@@ -154,8 +155,15 @@ export function createApp(deps: AppDependencies = {}): Express {
     },
   });
 
+  const hasInjectedDeps = Boolean(
+    deps.authController || deps.authMiddleware || deps.eventController || deps.bookingController,
+  );
+  const healthCheck =
+    deps.checkDatabaseHealth ??
+    (hasInjectedDeps ? () => Promise.resolve(true) : checkDatabaseReadiness);
+
   app.use('/api', apiRateLimiter);
-  app.use('/api/health', createHealthRouter());
+  app.use('/api/health', createHealthRouter(healthCheck));
   app.use('/api/auth', authRateLimiter, createAuthRouter(authController, authMiddleware));
   app.use('/api/events', createEventRouter(eventController, authMiddleware));
   app.use('/api', createBookingRouter(bookingController, authMiddleware));

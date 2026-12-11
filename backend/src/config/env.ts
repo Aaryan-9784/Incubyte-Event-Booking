@@ -108,8 +108,15 @@ export type EnvConfig = z.infer<typeof envSchema> & {
 function normalizeDatabaseUrl(rawDatabaseUrl: string): string {
   try {
     const parsedUrl = new URL(rawDatabaseUrl);
+    const isSupabaseHost =
+      parsedUrl.hostname.endsWith('.pooler.supabase.com') ||
+      parsedUrl.hostname.endsWith('.supabase.co');
+
     if (parsedUrl.port === '6543' && !parsedUrl.searchParams.has('pgbouncer')) {
       parsedUrl.searchParams.set('pgbouncer', 'true');
+    }
+    if (isSupabaseHost && !parsedUrl.searchParams.has('sslmode')) {
+      parsedUrl.searchParams.set('sslmode', 'require');
     }
     if (
       parsedUrl.hostname.endsWith('.pooler.supabase.com') &&

@@ -108,7 +108,7 @@ npm run format:check
 npm run typecheck
 npm run lint
 npm run build
-npm run test:unit          # 10 suites, 74 unit & Supertest HTTP tests
+npm run test:unit          # 11 suites, 77 unit & Supertest HTTP tests
 npm run test:integration   # 2 suites, 5 PostgreSQL concurrency, rollback & auth tests
 
 # Frontend verification (frontend/)
@@ -123,15 +123,18 @@ npm test                   # 5 test files, 20 Vitest + React Testing Library tes
 
 ## Screenshots
 
-Application UI flows are deployed live at https://incubyte-event-booking.vercel.app. Verified UI views:
+Application UI flows are deployed live at https://incubyte-event-booking.vercel.app. Target screenshots directory: `screenshots/` _(pending manual browser capture because Chrome remote debugging was unavailable in the build environment—no synthetic mockups are committed)_:
 
-- **Login & Registration** (`/login`, `/register`): Cookie/CSRF-authenticated forms with Zod validation and password toggles (`/` automatically routes signed-out visitors to `/login`).
-- **Upcoming Events Dashboard** (`/events`): Search, multi-filter toolbar (venue, category, price range, date range, available seats), sorting dropdown (`date`, `price`, `name`), pagination, and sold-out button states.
-- **Event Details & Booking** (`/events/:id`): Ticket quantity selector with real-time total preview and server-calculated checkout.
-- **My Bookings** (`/my-bookings`): Booking history cards (`CONFIRMED` / `CANCELLED`) with confirmation modal before ticket cancellation and seat restoration.
-- **Admin Dashboard** (`/admin`, `/admin/events`): Aggregate seat/event/booking KPIs, Create/Edit event forms, Add Seats dialog, and booking-history deletion protection.
-
-_(Automated browser screenshots were not bundled because Chrome remote debugging was inactive in the local build environment; capture final live browser screenshots into `screenshots/` from https://incubyte-event-booking.vercel.app before submission if required.)_
+| Screen                 | Target Path                                 | Route           | Description                                                  |
+| ---------------------- | ------------------------------------------- | --------------- | ------------------------------------------------------------ |
+| Login                  | `screenshots/01-login.png`                  | `/login`        | Sign-in form (`/` entry for signed-out visitors)             |
+| Registration           | `screenshots/02-register.png`               | `/register`     | User registration form with validation                       |
+| Events Dashboard       | `screenshots/03-events-dashboard.png`       | `/events`       | Upcoming events grid with search, filters, and sort dropdown |
+| Event Details          | `screenshots/04-event-details.png`          | `/events/:id`   | Event breakdown, seat availability, and quantity selector    |
+| Booking Confirmation   | `screenshots/05-booking-confirmation.png`   | `/events/:id`   | Confirmation toast and updated remaining seats after booking |
+| My Bookings            | `screenshots/06-my-bookings.png`            | `/my-bookings`  | Personal booking history with Cancel Booking confirmation    |
+| Admin Dashboard        | `screenshots/07-admin-dashboard.png`        | `/admin`        | Overview KPIs (events, seats, confirmed bookings)            |
+| Admin Event Management | `screenshots/08-admin-event-management.png` | `/admin/events` | Create/Edit event forms, Add Seats dialog, and Delete guard  |
 
 ---
 

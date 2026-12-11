@@ -47,28 +47,29 @@
 
 ## 3. Backend Unit & HTTP Route Test Results
 
-- **Status**: **PASSED** (`10` suites passed / `10` total, `74` tests passed / `74` total, `0` failed, `0` skipped, `0` pending)
-- **Duration**: `7.561 s`
+- **Status**: **PASSED** (`11` suites passed / `11` total, `77` tests passed / `77` total, `0` failed, `0` skipped, `0` pending)
+- **Duration**: `15.729 s`
 
-| Test Suite                                   | Status | Passed | Failed | Scope Covered                                                                                                                      |
-| -------------------------------------------- | ------ | -----: | -----: | ---------------------------------------------------------------------------------------------------------------------------------- |
-| `backend/tests/unit/auth.routes.test.ts`     | PASSED |     21 |      0 | Register, login, `/me`, RBAC guards, `HttpOnly` cookie + CSRF enforcement, CORS origin checks                                      |
-| `backend/tests/unit/event.service.test.ts`   | PASSED |     13 |      0 | Event creation, duplicate code prevention, date/price/seat validation, search filtering, updates, safe delete, add seats           |
-| `backend/tests/unit/booking.service.test.ts` | PASSED |     11 |      0 | Atomic booking, decimal price calculation, invalid counts, past events, concurrency race, ownership & cancellation restoration     |
-| `backend/tests/unit/auth.service.test.ts`    | PASSED |      6 |      0 | Registration normalization, hashing, duplicate email, login credential verification, profile                                       |
-| `backend/tests/unit/cors.test.ts`            | PASSED |      6 |      0 | Vercel/localhost CORS headers across `200`, `401`, `403`, `500`, `OPTIONS` preflight, credentials, and `FRONTEND_URL` parsing      |
-| `backend/tests/unit/env.test.ts`             | PASSED |      5 |      0 | Auto-enabling `?pgbouncer=true` & `connect_timeout=15`, origin normalization, placeholder `JWT_SECRET` & PostgreSQL URI validation |
-| `backend/tests/unit/event.routes.test.ts`    | PASSED |      4 |      0 | Admin event endpoints, USER `403` guard, public listing/search/detail endpoints                                                    |
-| `backend/tests/unit/booking.routes.test.ts`  | PASSED |      3 |      0 | HTTP booking flow, invalid ticket inputs, booked-event delete rejection                                                            |
-| `backend/tests/unit/jwt.test.ts`             | PASSED |      3 |      0 | JWT signing, tamper rejection, expired token (`TOKEN_EXPIRED`) handling                                                            |
-| `backend/tests/unit/password.test.ts`        | PASSED |      2 |      0 | `bcrypt` hashing and password verification                                                                                         |
+| Test Suite                                   | Status | Passed | Failed | Scope Covered                                                                                                                     |
+| -------------------------------------------- | ------ | -----: | -----: | --------------------------------------------------------------------------------------------------------------------------------- |
+| `backend/tests/unit/auth.routes.test.ts`     | PASSED |     21 |      0 | Register, login, `/me`, RBAC guards, `HttpOnly` cookie + CSRF enforcement, CORS origin checks                                     |
+| `backend/tests/unit/event.service.test.ts`   | PASSED |     13 |      0 | Event creation, duplicate code prevention, date/price/seat validation, search filtering, updates, safe delete, add seats          |
+| `backend/tests/unit/booking.service.test.ts` | PASSED |     11 |      0 | Atomic booking, decimal price calculation, invalid counts, past events, concurrency race, ownership & cancellation restoration    |
+| `backend/tests/unit/auth.service.test.ts`    | PASSED |      6 |      0 | Registration normalization, hashing, duplicate email, login credential verification, profile                                      |
+| `backend/tests/unit/cors.test.ts`            | PASSED |      6 |      0 | Vercel/localhost CORS headers across `200`, `401`, `403`, `500`, `OPTIONS` preflight, credentials, and `FRONTEND_URL` parsing     |
+| `backend/tests/unit/env.test.ts`             | PASSED |      5 |      0 | Auto-enabling `?pgbouncer=true`, `sslmode=require`, `connect_timeout=15`, origin parsing, placeholder `JWT_SECRET` & URI check    |
+| `backend/tests/unit/event.routes.test.ts`    | PASSED |      4 |      0 | Admin event endpoints, USER `403` guard, public listing/search/detail endpoints                                                   |
+| `backend/tests/unit/health.routes.test.ts`   | PASSED |      3 |      0 | Distinguishes `/api/health` DB readiness (`200` connected vs `503 DATABASE_UNAVAILABLE`) from `/api/health/live` process liveness |
+| `backend/tests/unit/booking.routes.test.ts`  | PASSED |      3 |      0 | HTTP booking flow, invalid ticket inputs, booked-event delete rejection                                                           |
+| `backend/tests/unit/jwt.test.ts`             | PASSED |      3 |      0 | JWT signing, tamper rejection, expired token (`TOKEN_EXPIRED`) handling                                                           |
+| `backend/tests/unit/password.test.ts`        | PASSED |      2 |      0 | `bcrypt` hashing and password verification                                                                                        |
 
 ---
 
 ## 4. Backend PostgreSQL Integration & Concurrency Test Results
 
 - **Status**: **PASSED** (`2` suites passed / `2` total, `5` tests passed / `5` total, `0` failed, `0` skipped, `0` pending)
-- **Duration**: `149.548 s`
+- **Duration**: `163.104 s`
 - **Target Schema**: Isolated PostgreSQL schema `event_booking_test` verified by `assertSafeTestDatabase()` before every `deleteMany()`.
 
 | Test Suite                                                    | Status | Passed | Failed | Scope Covered                                                                                                         |
@@ -81,7 +82,7 @@
 ## 5. Frontend Test Results (Vitest + React Testing Library)
 
 - **Status**: **PASSED** (`5` test files passed / `5` total, `20` tests passed / `20` total, `0` failed, `0` skipped, `0` pending)
-- **Duration**: `11.90 s`
+- **Duration**: `11.35 s`
 
 | Test File                                      | Status | Passed | Failed | Scope Covered                                                                                                                            |
 | ---------------------------------------------- | ------ | -----: | -----: | ---------------------------------------------------------------------------------------------------------------------------------------- |
@@ -120,5 +121,5 @@
 
 ## 8. Final Verification Summary & Known Limitations
 
-- **All Automated Suites Green**: **17 / 17 test suites/files** (**99 / 99 individual tests**: `74` backend unit/HTTP route tests, `5` PostgreSQL integration/concurrency tests, `20` frontend Vitest/RTL tests) passed after clean `npm ci` installations, with **0 failures**, **0 skipped**, and **0 warnings/errors** across Prettier, strict TypeScript, ESLint, and production builds.
-- **Honest Verification Scope Note**: Live interactive Chrome DevTools UI walkthrough and screenshot capture could not be executed locally because Chrome remote debugging (`DevToolsActivePort`) was inactive; live backend/frontend verification against Render and Vercel was performed via HTTP/CORS/SPA/bundle verification probes alongside Vitest component tests and local HTTP E2E checks.
+- **All Automated Suites Green**: **18 / 18 test suites/files** (**102 / 102 individual tests**: `77` backend unit/HTTP route tests, `5` PostgreSQL integration/concurrency tests, `20` frontend Vitest/RTL tests) passed cleanly with **0 failures**, **0 skipped**, and **0 warnings/errors** across Prettier, strict TypeScript, ESLint, and production builds. Compiled production server (`node dist/server.js` with `NODE_ENV=production`) also passed live Supabase verification (`GET /api/health` -> `200`, `GET /api/events` -> `200` returning `6` events).
+- **Honest Verification Scope Note**: Live interactive Chrome DevTools UI walkthrough and screenshot capture could not be executed locally because Chrome remote debugging (`DevToolsActivePort`) was inactive; live Render `GET /api/events` returned `500` during remote probing while local `NODE_ENV=production` returned `200`, pointing to Render environment configuration needing inspection in the Render Dashboard.

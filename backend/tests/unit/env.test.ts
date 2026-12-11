@@ -11,11 +11,12 @@ describe('parseEnv configuration hardening', () => {
     FRONTEND_URL: 'https://app.example.com/, https://preview.example.com',
   };
 
-  it('automatically appends pgbouncer=true when DATABASE_URL uses transaction pooler port 6543', () => {
+  it('automatically appends pgbouncer=true, sslmode=require, and connect_timeout=15 for Supabase pooler 6543', () => {
     const config = parseEnv(baseEnv);
     const parsedUrl = new URL(config.DATABASE_URL);
 
     expect(parsedUrl.searchParams.get('pgbouncer')).toBe('true');
+    expect(parsedUrl.searchParams.get('sslmode')).toBe('require');
     expect(parsedUrl.searchParams.get('connect_timeout')).toBe('15');
   });
 
