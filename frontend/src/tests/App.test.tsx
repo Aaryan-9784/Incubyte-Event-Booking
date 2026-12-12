@@ -198,8 +198,11 @@ describe('App routing & protected routes', () => {
     expect(nav).not.toHaveTextContent('About Us');
 
     await user.click(screen.getByRole('button', { name: /profile menu/i }));
-    expect(screen.getByRole('menu', { name: /Profile options/i })).toBeInTheDocument();
-    expect(screen.getByText(MOCK_USER.email)).toBeInTheDocument();
+    const menu = screen.getByRole('menu', { name: /Profile options/i });
+    expect(menu).toBeInTheDocument();
+    expect(menu).toHaveTextContent(MOCK_USER.email);
+    expect(menu).toHaveTextContent(MOCK_USER.role);
+    expect(menu).not.toHaveTextContent('My Bookings');
     expect(screen.getByRole('menuitem', { name: /Logout/i })).toBeInTheDocument();
   });
 

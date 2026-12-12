@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
-import { ChevronDown, LogOut, Menu, ShieldCheck, Ticket, X } from 'lucide-react';
+import { ChevronDown, LogOut, Menu, ShieldCheck, X } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
 import { useToast } from '../../hooks/useToast';
 import { BrandLogo } from '../brand/BrandLogo';
@@ -154,43 +154,32 @@ export function Navbar() {
                       {getUserInitials(user.name)}
                     </span>
                     <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-1.5">
+                      <div className="flex items-center justify-between gap-2">
                         <p className="truncate text-sm font-semibold text-[#241A1E]">{user.name}</p>
-                        {isAdmin && <Badge variant="primary">ADMIN</Badge>}
+                        <Badge variant={isAdmin ? 'primary' : 'neutral'}>{user.role}</Badge>
                       </div>
                       <p className="truncate text-xs text-[#766A70]">{user.email}</p>
                     </div>
                   </div>
 
-                  <div className="my-1.5 border-t border-[#EAE2E5]" />
-
-                  <div className="flex flex-col gap-0.5">
-                    <Link
-                      to="/my-bookings"
-                      role="menuitem"
-                      onClick={() => {
-                        setProfileMenuOpen(false);
-                      }}
-                      className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium text-[#241A1E] transition-colors hover:bg-[#F8EDF1] hover:text-[#701C35]"
-                    >
-                      <Ticket className="h-4 w-4 text-[#701C35]" aria-hidden="true" />
-                      My Bookings
-                    </Link>
-
-                    {isAdmin && (
-                      <Link
-                        to="/admin"
-                        role="menuitem"
-                        onClick={() => {
-                          setProfileMenuOpen(false);
-                        }}
-                        className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium text-[#241A1E] transition-colors hover:bg-[#F8EDF1] hover:text-[#701C35]"
-                      >
-                        <ShieldCheck className="h-4 w-4 text-[#701C35]" aria-hidden="true" />
-                        Admin Dashboard
-                      </Link>
-                    )}
-                  </div>
+                  {isAdmin && (
+                    <>
+                      <div className="my-1.5 border-t border-[#EAE2E5]" />
+                      <div className="flex flex-col gap-0.5">
+                        <Link
+                          to="/admin"
+                          role="menuitem"
+                          onClick={() => {
+                            setProfileMenuOpen(false);
+                          }}
+                          className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium text-[#241A1E] transition-colors hover:bg-[#F8EDF1] hover:text-[#701C35]"
+                        >
+                          <ShieldCheck className="h-4 w-4 text-[#701C35]" aria-hidden="true" />
+                          Admin Dashboard
+                        </Link>
+                      </div>
+                    </>
+                  )}
 
                   <div className="my-1.5 border-t border-[#EAE2E5]" />
 
