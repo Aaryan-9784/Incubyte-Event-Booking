@@ -351,6 +351,15 @@ export function downloadBookingReceiptPdf(booking: BookingItem, attendee?: Recei
     },
   );
 
-  const fileSlug = booking.event.eventCode || booking.bookingId.slice(0, 8);
-  doc.save(`Receipt-${fileSlug}.pdf`);
+  const eventSlug = booking.event.name
+    .replace(/[^a-zA-Z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 40);
+  const bookedDate = new Date(booking.bookedAt);
+  const datePart = Number.isNaN(bookedDate.getTime())
+    ? 'receipt'
+    : `${String(bookedDate.getFullYear())}${String(bookedDate.getMonth() + 1).padStart(2, '0')}${String(bookedDate.getDate()).padStart(2, '0')}`;
+  const shortRef = booking.bookingId.slice(0, 8).toUpperCase();
+  const fileName = `Incubyte-Receipt-${eventSlug || 'Event'}-${datePart}-${shortRef}.pdf`;
+  doc.save(fileName);
 }
