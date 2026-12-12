@@ -25,10 +25,10 @@ const categoryOptions = EVENT_CATEGORIES.map((category) => ({
 }));
 
 const sortOptions = [
-  { value: 'eventDateTime:asc', label: 'Event Date (Soonest first)' },
-  { value: 'eventDateTime:desc', label: 'Event Date (Latest first)' },
-  { value: 'ticketPrice:asc', label: 'Ticket Price (Low to High)' },
-  { value: 'ticketPrice:desc', label: 'Ticket Price (High to Low)' },
+  { value: 'eventDateTime:asc', label: 'Event Date (Soonest)' },
+  { value: 'eventDateTime:desc', label: 'Event Date (Latest)' },
+  { value: 'ticketPrice:asc', label: 'Price (Low to High)' },
+  { value: 'ticketPrice:desc', label: 'Price (High to Low)' },
   { value: 'name:asc', label: 'Event Name (A–Z)' },
   { value: 'name:desc', label: 'Event Name (Z–A)' },
 ];
@@ -47,7 +47,9 @@ export function EventFilters({ filters, onChange, onReset }: EventFiltersProps) 
     });
   };
 
-  const advancedCount = [
+  const currentSortValue = `${filters.sortBy ?? 'eventDateTime'}:${filters.order ?? 'asc'}`;
+
+  const advancedActiveCount = [
     filters.venue?.trim(),
     filters.minPrice,
     filters.maxPrice,
@@ -56,16 +58,16 @@ export function EventFilters({ filters, onChange, onReset }: EventFiltersProps) 
     filters.availableOnly ? '1' : '',
   ].filter(Boolean).length;
 
-  const hasAnyFilter = Boolean(filters.name?.trim() || filters.category || advancedCount > 0);
-  const currentSortValue = `${filters.sortBy ?? 'eventDateTime'}:${filters.order ?? 'asc'}`;
+  const hasAnyFilter = Boolean(filters.name?.trim() || filters.category || advancedActiveCount > 0);
 
   return (
     <Card className="p-4 sm:p-5">
+      {/* Primary Sleek Toolbar */}
       <div className="grid grid-cols-1 items-end gap-3 md:grid-cols-12">
-        <div className="md:col-span-5">
+        <div className="md:col-span-4">
           <Input
             label="Search event"
-            placeholder="Search by event name..."
+            placeholder="Search events by name..."
             value={filters.name ?? ''}
             onChange={(e) => {
               updateField('name', e.target.value);
@@ -86,7 +88,7 @@ export function EventFilters({ filters, onChange, onReset }: EventFiltersProps) 
           />
         </div>
 
-        <div className="md:col-span-2">
+        <div className="md:col-span-3">
           <Select
             label="Sort by"
             options={sortOptions}
@@ -105,16 +107,16 @@ export function EventFilters({ filters, onChange, onReset }: EventFiltersProps) 
 
         <div className="flex gap-2 md:col-span-2">
           <Button
-            variant={showAdvanced || advancedCount > 0 ? 'primary' : 'outline'}
+            variant="outline"
             size="md"
-            className="flex-1"
+            className="flex-1 whitespace-nowrap"
+            aria-expanded={showAdvanced}
             onClick={() => {
               setShowAdvanced((prev) => !prev);
             }}
-            aria-expanded={showAdvanced}
           >
-            <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
-            Filters{advancedCount > 0 ? ` (${String(advancedCount)})` : ''}
+            <SlidersHorizontal className="h-4 w-4 text-[#701C35]" aria-hidden="true" />
+            Filters{advancedActiveCount > 0 ? ` (${String(advancedActiveCount)})` : ''}
             {showAdvanced ? (
               <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
             ) : (
@@ -126,10 +128,9 @@ export function EventFilters({ filters, onChange, onReset }: EventFiltersProps) 
             <Button
               variant="ghost"
               size="md"
+              aria-label="Reset all filters"
               onClick={onReset}
-              aria-label="Clear filters"
-              title="Clear filters"
-              className="px-3 text-[#701C35]"
+              className="px-2.5 text-[#701C35]"
             >
               <RotateCcw className="h-4 w-4" aria-hidden="true" />
             </Button>
@@ -137,6 +138,7 @@ export function EventFilters({ filters, onChange, onReset }: EventFiltersProps) 
         </div>
       </div>
 
+      {/* Collapsible Secondary Advanced Filters */}
       {showAdvanced && (
         <div className="animate-scale-in mt-4 grid grid-cols-1 items-end gap-3 border-t border-[#EAE2E5] pt-4 sm:grid-cols-2 lg:grid-cols-6">
           <Input
@@ -183,7 +185,8 @@ export function EventFilters({ filters, onChange, onReset }: EventFiltersProps) 
               updateField('toDate', e.target.value);
             }}
           />
-          <label className="flex cursor-pointer items-center gap-2 rounded-xl border border-[#EAE2E5] bg-[#FCFAFB] px-3 py-2.5 text-sm font-medium text-[#241A1E] transition-colors hover:border-[#922D4D]/40 hover:bg-[#F8EDF1]/50">
+
+          <label className="flex cursor-pointer items-center gap-2 rounded-xl border border-[#EAE2E5] bg-[#FCFAFB] px-3 py-2.5 text-xs font-semibold text-[#241A1E] transition-colors hover:border-[#922D4D]/40 hover:bg-[#F8EDF1]/50">
             <input
               type="checkbox"
               checked={Boolean(filters.availableOnly)}
@@ -192,7 +195,7 @@ export function EventFilters({ filters, onChange, onReset }: EventFiltersProps) 
               }}
               className="h-4 w-4 rounded border-[#EAE2E5] accent-[#701C35] focus:ring-[#701C35]"
             />
-            Available only
+            Open seats only
           </label>
         </div>
       )}

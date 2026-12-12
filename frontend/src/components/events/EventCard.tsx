@@ -15,22 +15,12 @@ export function EventCard({ event }: EventCardProps) {
   const started = isEventStarted(event.eventDateTime);
   const soldOut = event.availableSeats <= 0;
   const bookingDisabled = started || soldOut;
-  const fillPercent =
-    event.totalSeats > 0
-      ? Math.min(
-          100,
-          Math.max(
-            0,
-            Math.round(((event.totalSeats - event.availableSeats) / event.totalSeats) * 100),
-          ),
-        )
-      : 0;
 
   return (
-    <Card className="group flex flex-col overflow-hidden hover:-translate-y-0.5 hover:border-[#922D4D]/40 hover:shadow-[0_12px_28px_-12px_rgba(112,28,53,0.22)]">
+    <Card className="group flex flex-col overflow-hidden hover:-translate-y-0.5 hover:border-[#922D4D]/45 hover:shadow-[0_14px_30px_-14px_rgba(112,28,53,0.22)]">
       <Link
         to={`/events/${event.id}`}
-        className="relative block aspect-video w-full overflow-hidden focus-visible:outline-none"
+        className="relative block aspect-[16/10] w-full overflow-hidden focus-visible:outline-none"
         aria-label={`View details for ${event.name}`}
       >
         <EventCoverImage category={event.category} name={event.name} className="h-full w-full" />
@@ -48,13 +38,14 @@ export function EventCard({ event }: EventCardProps) {
             ) : (
               <Badge variant="success">Available</Badge>
             )}
-            <span className="text-xs font-medium text-[#766A70]">
+            <span className="inline-flex items-center gap-1 text-xs font-medium text-[#766A70]">
+              <Users className="h-3.5 w-3.5 text-[#701C35]" aria-hidden="true" />
               {event.availableSeats} / {event.totalSeats} seats
             </span>
           </div>
 
           <Link to={`/events/${event.id}`} className="mt-3 block">
-            <h2 className="font-display line-clamp-2 text-lg font-bold text-[#241A1E] transition-colors group-hover:text-[#701C35]">
+            <h2 className="font-display line-clamp-2 text-lg leading-snug font-bold text-[#241A1E] transition-colors group-hover:text-[#701C35]">
               {event.name}
             </h2>
           </Link>
@@ -68,28 +59,13 @@ export function EventCard({ event }: EventCardProps) {
               <Calendar className="h-4 w-4 shrink-0 text-[#701C35]" aria-hidden="true" />
               <span>{formatDateTime(event.eventDateTime)}</span>
             </div>
-            <div className="pt-1">
-              <div className="mb-1 flex items-center justify-between text-[11px]">
-                <span className="inline-flex items-center gap-1 text-[#766A70]">
-                  <Users className="h-3 w-3 text-[#701C35]" aria-hidden="true" />
-                  Capacity filled
-                </span>
-                <span className="font-semibold text-[#701C35]">{fillPercent}%</span>
-              </div>
-              <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#F8EDF1]">
-                <div
-                  className="h-full rounded-full bg-[#701C35] transition-all duration-300"
-                  style={{ width: `${String(fillPercent)}%` }}
-                />
-              </div>
-            </div>
           </div>
         </div>
 
         <div className="mt-5 flex items-center justify-between border-t border-[#EAE2E5] pt-4">
           <div>
             <span className="block text-[11px] font-medium tracking-wide text-[#766A70] uppercase">
-              Ticket price
+              From
             </span>
             <span className="font-display text-lg font-extrabold text-[#241A1E]">
               {formatCurrency(event.ticketPrice)}

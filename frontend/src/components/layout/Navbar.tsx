@@ -1,28 +1,27 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
-import {
-  Calendar,
-  Home,
-  Info,
-  LogOut,
-  Menu,
-  ShieldCheck,
-  Ticket,
-  User as UserIcon,
-  X,
-} from 'lucide-react';
+import { Calendar, ChevronDown, Home, LogOut, Menu, ShieldCheck, Ticket, X } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
 import { useToast } from '../../hooks/useToast';
 import { BrandLogo } from '../brand/BrandLogo';
 import { Badge } from '../ui/Badge';
 import { Button } from '../ui/Button';
 
+function getUserInitials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return 'U';
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+}
+
 export function Navbar() {
   const { user, isAuthenticated, isAdmin, logout } = useAuth();
   const { showToast } = useToast();
   const navigate = useNavigate();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
+  const profileMenuRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     const handleScroll = () => {
@@ -35,7 +34,32 @@ export function Navbar() {
     };
   }, []);
 
+  useEffect(() => {
+    if (!profileMenuOpen) return;
+
+    const handleClickOutside = (event: MouseEvent) => {
+      if (profileMenuRef.current && !profileMenuRef.current.contains(event.target as Node)) {
+        setProfileMenuOpen(false);
+      }
+    };
+
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setProfileMenuOpen(false);
+      }
+    };
+
+    document.addEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleEscape);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleEscape);
+    };
+  }, [profileMenuOpen]);
+
   const handleLogout = async () => {
+    setProfileMenuOpen(false);
+    setMobileMenuOpen(false);
     await logout();
     showToast({ variant: 'info', title: 'Signed out', description: 'Your session has ended.' });
     void navigate('/');
@@ -71,10 +95,6 @@ export function Navbar() {
             <Calendar className="h-4 w-4" aria-hidden="true" />
             Explore Events
           </NavLink>
-          <NavLink to="/about" className={navLinkClass}>
-            <Info className="h-4 w-4" aria-hidden="true" />
-            About Us
-          </NavLink>
           {isAuthenticated && (
             <NavLink to="/my-bookings" className={navLinkClass}>
               <Ticket className="h-4 w-4" aria-hidden="true" />
@@ -91,17 +111,96 @@ export function Navbar() {
 
         <div className="hidden shrink-0 items-center gap-2.5 md:flex">
           {isAuthenticated && user ? (
-            <>
-              <div className="flex items-center gap-2 rounded-xl border border-[#EAE2E5] bg-[#FCFAFB] px-3 py-1.5">
-                <UserIcon className="h-4 w-4 text-[#701C35]" aria-hidden="true" />
-                <span className="text-sm font-semibold text-[#241A1E]">{user.name}</span>
+            <div ref={profileMenuRef} className="relative">
+              <button
+                type="button"
+                aria-haspopup="menu"
+                aria-expanded={profileMenuOpen}
+                aria-label={`${user.name} profile menu`}
+                onClick={() => {
+                  setProfileMenuOpen((prev) => !prev);
+                }}
+                className={`flex items-center gap-2.5 rounded-full border py-1.5 pl-2 pr-3 text-left transition-all ${
+                  profileMenuOpen
+                    ? 'border-[#701C35]/40 bg-[#F8EDF1]/80 ring-2 ring-[#701C35]/15'
+                    : 'border-[#EAE2E5] bg-[#FCFAFB] hover:border-[#701C35]/30 hover:bg-[#F8EDF1]/60'
+                }`}
+              >
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#701C35] text-xs font-bold tracking-wide text-white">
+                  {getUserInitials(user.name)}
+                </span>
+                <span className="max-w-[140px] truncate text-sm font-semibold text-[#241A1E]">
+                  {user.name}
+                </span>
                 <Badge variant={user.role === 'ADMIN' ? 'primary' : 'neutral'}>{user.role}</Badge>
-              </div>
-              <Button variant="outline" size="sm" onClick={() => void handleLogout()}>
-                <LogOut className="h-4 w-4" aria-hidden="true" />
-                Logout
-              </Button>
-            </>
+                <ChevronDown
+                  className={`h-4 w-4 text-[#766A70] transition-transform duration-200 ${
+                    profileMenuOpen ? 'rotate-180 text-[#701C35]' : ''
+                  }`}
+                  aria-hidden="true"
+                />
+              </button>
+
+              {profileMenuOpen && (
+                <div
+                  role="menu"
+                  aria-label="Profile options"
+                  className="animate-scale-in absolute right-0 z-50 mt-2 w-64 origin-top-right rounded-2xl border border-[#EAE2E5] bg-white p-2 shadow-lg ring-1 ring-black/5"
+                >
+                  <div className="flex items-center gap-3 rounded-xl bg-[#FCFAFB] px-3 py-2.5">
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#701C35] text-xs font-bold tracking-wide text-white">
+                      {getUserInitials(user.name)}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-semibold text-[#241A1E]">{user.name}</p>
+                      <p className="truncate text-xs text-[#766A70]">{user.email}</p>
+                    </div>
+                  </div>
+
+                  <div className="my-1.5 border-t border-[#EAE2E5]" />
+
+                  <div className="flex flex-col gap-0.5">
+                    <Link
+                      to="/my-bookings"
+                      role="menuitem"
+                      onClick={() => {
+                        setProfileMenuOpen(false);
+                      }}
+                      className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium text-[#241A1E] transition-colors hover:bg-[#F8EDF1] hover:text-[#701C35]"
+                    >
+                      <Ticket className="h-4 w-4 text-[#701C35]" aria-hidden="true" />
+                      My Bookings
+                    </Link>
+
+                    {isAdmin && (
+                      <Link
+                        to="/admin"
+                        role="menuitem"
+                        onClick={() => {
+                          setProfileMenuOpen(false);
+                        }}
+                        className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium text-[#241A1E] transition-colors hover:bg-[#F8EDF1] hover:text-[#701C35]"
+                      >
+                        <ShieldCheck className="h-4 w-4 text-[#701C35]" aria-hidden="true" />
+                        Admin Dashboard
+                      </Link>
+                    )}
+                  </div>
+
+                  <div className="my-1.5 border-t border-[#EAE2E5]" />
+
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => void handleLogout()}
+                    className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-sm font-semibold text-[#B42318] transition-colors hover:bg-[#FEF3F2]"
+                  >
+                    <LogOut className="h-4 w-4" aria-hidden="true" />
+                    Logout
+                  </button>
+                </div>
+              )}
+            </div>
           ) : (
             <>
               <Link
@@ -156,16 +255,6 @@ export function Navbar() {
               <Calendar className="h-4 w-4" aria-hidden="true" />
               Explore Events
             </NavLink>
-            <NavLink
-              to="/about"
-              className={navLinkClass}
-              onClick={() => {
-                setMobileMenuOpen(false);
-              }}
-            >
-              <Info className="h-4 w-4" aria-hidden="true" />
-              About Us
-            </NavLink>
             {isAuthenticated && (
               <NavLink
                 to="/my-bookings"
@@ -194,16 +283,25 @@ export function Navbar() {
 
           <div className="mt-4 border-t border-[#EAE2E5] pt-4">
             {isAuthenticated && user ? (
-              <div className="flex items-center justify-between gap-2">
-                <div>
-                  <p className="text-sm font-semibold text-[#241A1E]">{user.name}</p>
-                  <p className="text-xs text-[#766A70]">{user.role}</p>
+              <div className="flex items-center justify-between gap-3 rounded-xl bg-[#FCFAFB] p-3">
+                <div className="flex min-w-0 items-center gap-2.5">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#701C35] text-xs font-bold tracking-wide text-white">
+                    {getUserInitials(user.name)}
+                  </span>
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-1.5">
+                      <p className="truncate text-sm font-semibold text-[#241A1E]">{user.name}</p>
+                      <Badge variant={user.role === 'ADMIN' ? 'primary' : 'neutral'}>
+                        {user.role}
+                      </Badge>
+                    </div>
+                    <p className="truncate text-xs text-[#766A70]">{user.email}</p>
+                  </div>
                 </div>
                 <Button
                   variant="outline"
                   size="sm"
                   onClick={() => {
-                    setMobileMenuOpen(false);
                     void handleLogout();
                   }}
                 >

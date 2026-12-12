@@ -38,12 +38,12 @@ function EventsLoadingGrid() {
     <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
       {Array.from({ length: 6 }).map((_, index) => (
         <Card key={index} className="overflow-hidden">
-          <Skeleton className="aspect-video w-full rounded-none" />
-          <div className="space-y-4 p-5">
+          <Skeleton className="aspect-[16/10] w-full rounded-none" />
+          <div className="space-y-3 p-5">
             <Skeleton className="h-5 w-24" />
             <Skeleton className="h-6 w-3/4" />
             <Skeleton className="h-4 w-full" />
-            <div className="flex items-center justify-between pt-4">
+            <div className="flex items-center justify-between pt-3">
               <Skeleton className="h-7 w-20" />
               <Skeleton className="h-9 w-28" />
             </div>
@@ -75,22 +75,24 @@ export function EventsDashboardPage() {
 
   return (
     <div className="animate-fade-up space-y-6">
-      <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
+      {/* Compact Editorial Header */}
+      <div className="flex flex-col justify-between gap-3 border-b border-[#EAE2E5] pb-5 sm:flex-row sm:items-end">
         <div>
           <p className="text-xs font-bold tracking-[0.16em] text-[#701C35] uppercase">
-            Live Catalog
+            Live Event Catalog
           </p>
           <h1 className="font-display mt-1 text-2xl font-extrabold tracking-tight text-[#241A1E] sm:text-3xl">
             Explore Events
           </h1>
           <p className="mt-1 text-sm text-[#766A70]">
-            Discover upcoming concerts, conferences, and workshops with live seat availability.
+            Search upcoming concerts, conferences, workshops, and reserve seats with live
+            availability.
           </p>
         </div>
 
         {data && (
-          <div className="inline-flex items-center gap-2 self-start rounded-xl border border-[#EAE2E5] bg-white px-3.5 py-2 text-xs font-semibold text-[#701C35] shadow-2xs sm:self-auto">
-            <Calendar className="h-4 w-4" aria-hidden="true" />
+          <div className="inline-flex items-center gap-2 self-start rounded-full border border-[#922D4D]/25 bg-[#F8EDF1] px-3.5 py-1.5 text-xs font-bold text-[#701C35] sm:self-auto">
+            <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
             <span>{data.pagination.totalItems} upcoming event(s)</span>
           </div>
         )}

@@ -163,12 +163,44 @@ describe('App routing & protected routes', () => {
 
     expect(
       await screen.findByRole('heading', {
-        name: /Every Ticket Protected\. Every Seat Accounted For\./i,
+        name: /Built for Reliable Event Discovery & Fair Ticketing/i,
       }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole('heading', { name: /Built Around Fairness & Reliability/i }),
+      screen.getByRole('heading', { name: /How We Protect Every Ticket Reservation/i }),
     ).toBeInTheDocument();
+  });
+
+  it('renders only Home, Explore Events, and My Bookings in navbar and opens profile dropdown', async () => {
+    const user = userEvent.setup();
+    vi.spyOn(authService, 'getMe').mockResolvedValue({
+      user: MOCK_USER,
+      csrfToken: 'csrf-user',
+    });
+    vi.spyOn(eventService, 'listUpcoming').mockResolvedValue({
+      items: [makeFutureEvent()],
+      pagination: {
+        page: 1,
+        limit: 3,
+        totalItems: 1,
+        totalPages: 1,
+        hasNextPage: false,
+        hasPreviousPage: false,
+      },
+    });
+
+    renderWithProviders(undefined, { initialEntries: ['/'] });
+
+    const nav = await screen.findByRole('navigation', { name: /Primary navigation/i });
+    expect(nav).toHaveTextContent('Home');
+    expect(nav).toHaveTextContent('Explore Events');
+    expect(nav).toHaveTextContent('My Bookings');
+    expect(nav).not.toHaveTextContent('About Us');
+
+    await user.click(screen.getByRole('button', { name: /profile menu/i }));
+    expect(screen.getByRole('menu', { name: /Profile options/i })).toBeInTheDocument();
+    expect(screen.getByText(MOCK_USER.email)).toBeInTheDocument();
+    expect(screen.getByRole('menuitem', { name: /Logout/i })).toBeInTheDocument();
   });
 
   it('supports interactive category filtering on landing page and renders all key sections', async () => {
@@ -259,7 +291,8 @@ describe('App routing & protected routes', () => {
     await screen.findByRole('button', { name: /Confirm Booking/i });
     expect(screen.getByLabelText(/Number of tickets/i)).toHaveValue(2);
 
-    await user.click(screen.getByRole('button', { name: /Logout/i }));
+    await user.click(screen.getByRole('button', { name: /profile menu/i }));
+    await user.click(screen.getByRole('menuitem', { name: /Logout/i }));
 
     await waitFor(() => {
       expect(logoutSpy).toHaveBeenCalledTimes(1);
