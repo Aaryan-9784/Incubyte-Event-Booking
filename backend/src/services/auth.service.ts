@@ -158,16 +158,16 @@ export class AuthService {
 
     const resetUrl = `${this.resetBaseUrl}/reset-password?token=${encodeURIComponent(rawToken)}`;
 
-    void this.mailer
-      .sendPasswordResetEmail({
+    try {
+      await this.mailer.sendPasswordResetEmail({
         to: user.email,
         name: user.name,
         resetUrl,
         expiresMinutes: this.resetTokenTtlMinutes,
-      })
-      .catch(() => {
-        // Mailer implementations already log delivery failures without leaking credentials
       });
+    } catch {
+      // Mailer implementations already log delivery failures without leaking credentials
+    }
 
     if (this.includePreviewUrl) {
       return {

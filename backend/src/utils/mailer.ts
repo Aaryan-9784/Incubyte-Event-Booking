@@ -332,6 +332,7 @@ export class BrevoMailer implements IMailer {
     try {
       const response = await fetch('https://api.brevo.com/v3/smtp/email', {
         method: 'POST',
+        signal: AbortSignal.timeout(8000),
         headers: {
           'api-key': this.apiKey,
           'content-type': 'application/json',
@@ -516,6 +517,7 @@ export class AppsScriptMailer implements IMailer {
     try {
       const response = await fetch(this.webhookUrl, {
         method: 'POST',
+        signal: AbortSignal.timeout(8000),
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({
           secret: this.secret?.trim() ?? '',
