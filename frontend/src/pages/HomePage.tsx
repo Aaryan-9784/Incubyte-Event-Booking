@@ -1,20 +1,9 @@
 import { FormEvent, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import {
-  ArrowRight,
-  Calendar,
-  CalendarCheck,
-  Compass,
-  MapPin,
-  Search,
-  Sparkles,
-  Ticket,
-  TicketCheck,
-} from 'lucide-react';
+import { ArrowRight, CalendarCheck, Compass, Search, Ticket, TicketCheck } from 'lucide-react';
 import { EmptyState } from '../components/common/EmptyState';
 import { ErrorState } from '../components/common/ErrorState';
 import { EventCard } from '../components/events/EventCard';
-import { EventCoverImage } from '../components/events/EventCoverImage';
 import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
 import { Skeleton } from '../components/ui/Skeleton';
@@ -22,7 +11,7 @@ import { useAuth } from '../hooks/useAuth';
 import { useEventsQuery } from '../hooks/useEvents';
 import { getApiErrorMessage } from '../services/api/apiClient';
 import { EVENT_CATEGORIES, EventCategory } from '../types/event';
-import { formatCategoryLabel, formatCurrency, formatDateTime } from '../utils/format';
+import { formatCategoryLabel } from '../utils/format';
 
 const platformBenefits = [
   {
@@ -77,13 +66,6 @@ export function HomePage() {
   const [heroSearch, setHeroSearch] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<EventCategory | ''>('');
 
-  const { data: spotlightData } = useEventsQuery({
-    page: 1,
-    limit: 1,
-    sortBy: 'eventDateTime',
-    order: 'asc',
-  });
-
   const { data, isLoading, isError, error, refetch } = useEventsQuery({
     category: selectedCategory,
     page: 1,
@@ -92,8 +74,6 @@ export function HomePage() {
     order: 'asc',
   });
 
-  const spotlightEvent =
-    spotlightData && spotlightData.items.length > 0 ? spotlightData.items[0] : undefined;
   const featuredEvents = data?.items ?? [];
 
   const handleHeroSearch = (e: FormEvent) => {
@@ -105,149 +85,71 @@ export function HomePage() {
   return (
     <div className="space-y-14 pb-8">
       {/* 1. HERO SECTION */}
-      <section className="animate-fade-up relative overflow-hidden rounded-3xl border border-[#EAE2E5] bg-white p-6 shadow-[0_14px_40px_-22px_rgba(112,28,53,0.18)] sm:p-10 lg:p-12">
+      <section className="animate-fade-up relative overflow-hidden rounded-3xl border border-[#EAE2E5] bg-white p-6 shadow-[0_14px_40px_-22px_rgba(112,28,53,0.18)] sm:p-10 lg:p-14">
         <div
           aria-hidden="true"
           className="pointer-events-none absolute -top-24 -right-24 h-72 w-72 rounded-full bg-[#F8EDF1] opacity-90 blur-2xl"
         />
 
-        <div className="relative grid grid-cols-1 items-center gap-10 lg:grid-cols-12">
-          <div className="space-y-6 lg:col-span-7">
-            <div className="inline-flex items-center gap-2 rounded-full border border-[#922D4D]/25 bg-[#F8EDF1] px-3.5 py-1.5 text-xs font-bold tracking-wide text-[#701C35]">
-              <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-              Incubyte Event Discovery &amp; Ticketing
+        <div className="relative mx-auto max-w-3xl space-y-6 text-center">
+          <h1 className="font-display text-3xl leading-[1.12] font-extrabold tracking-tight text-[#241A1E] sm:text-5xl">
+            Discover Experiences.
+            <span className="block text-[#701C35]">Create Memories.</span>
+          </h1>
+
+          <p className="mx-auto max-w-xl text-base leading-relaxed text-[#766A70] sm:text-lg">
+            Explore exciting events, discover new experiences, and book your next unforgettable
+            moment with Incubyte.
+          </p>
+
+          <form
+            onSubmit={handleHeroSearch}
+            className="mx-auto flex max-w-2xl flex-col gap-2 rounded-2xl border border-[#EAE2E5] bg-[#FCFAFB] p-2 text-left sm:flex-row sm:items-center"
+          >
+            <label htmlFor="hero-event-search" className="sr-only">
+              Search upcoming events
+            </label>
+            <div className="relative flex-1">
+              <Search
+                className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[#766A70]"
+                aria-hidden="true"
+              />
+              <input
+                id="hero-event-search"
+                type="text"
+                value={heroSearch}
+                onChange={(e) => {
+                  setHeroSearch(e.target.value);
+                }}
+                placeholder="Search conferences, concerts, workshops..."
+                className="w-full rounded-xl bg-transparent py-2.5 pr-3 pl-10 text-sm text-[#241A1E] placeholder-[#766A70]/75 focus:outline-none"
+              />
             </div>
+            <Button type="submit" variant="primary" size="md" className="shrink-0">
+              Search Events
+            </Button>
+          </form>
 
-            <h1 className="font-display text-3xl leading-[1.12] font-extrabold tracking-tight text-[#241A1E] sm:text-5xl">
-              Discover Experiences.
-              <span className="block text-[#701C35]">Create Memories.</span>
-            </h1>
-
-            <p className="max-w-xl text-base leading-relaxed text-[#766A70] sm:text-lg">
-              Explore exciting events, discover new experiences, and book your next unforgettable
-              moment with Incubyte.
-            </p>
-
-            <form
-              onSubmit={handleHeroSearch}
-              className="flex flex-col gap-2 rounded-2xl border border-[#EAE2E5] bg-[#FCFAFB] p-2 sm:flex-row sm:items-center"
-            >
-              <label htmlFor="hero-event-search" className="sr-only">
-                Search upcoming events
-              </label>
-              <div className="relative flex-1">
-                <Search
-                  className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[#766A70]"
-                  aria-hidden="true"
-                />
-                <input
-                  id="hero-event-search"
-                  type="text"
-                  value={heroSearch}
-                  onChange={(e) => {
-                    setHeroSearch(e.target.value);
-                  }}
-                  placeholder="Search conferences, concerts, workshops..."
-                  className="w-full rounded-xl bg-transparent py-2.5 pr-3 pl-10 text-sm text-[#241A1E] placeholder-[#766A70]/75 focus:outline-none"
-                />
-              </div>
-              <Button type="submit" variant="primary" size="md" className="shrink-0">
-                Search Events
+          <div className="flex flex-wrap items-center justify-center gap-3">
+            <Link to="/events">
+              <Button variant="primary" size="lg">
+                Explore Events
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Button>
-            </form>
-
-            <div className="flex flex-wrap items-center gap-3">
-              <Link to="/events">
-                <Button variant="primary" size="lg">
-                  Explore Events
-                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </Link>
+            {isAuthenticated ? (
+              <Link to={isAdmin ? '/admin' : '/my-bookings'}>
+                <Button variant="outline" size="lg">
+                  {isAdmin ? 'Admin Dashboard' : 'View My Bookings'}
                 </Button>
               </Link>
-              {isAuthenticated ? (
-                <Link to={isAdmin ? '/admin' : '/my-bookings'}>
-                  <Button variant="outline" size="lg">
-                    {isAdmin ? 'Admin Dashboard' : 'View My Bookings'}
-                  </Button>
-                </Link>
-              ) : (
-                <Link to="/register">
-                  <Button variant="outline" size="lg">
-                    Get Started
-                  </Button>
-                </Link>
-              )}
-            </div>
-          </div>
-
-          {/* Single Clean Next-Event Spotlight Showcase */}
-          <div className="lg:col-span-5">
-            <div className="overflow-hidden rounded-2xl bg-linear-to-br from-[#701C35] via-[#4A1024] to-[#35101D] p-5 text-white shadow-xl">
-              {spotlightEvent ? (
-                <div className="space-y-4">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="font-bold tracking-[0.14em] text-[#F8EDF1] uppercase">
-                      Next Upcoming Highlight
-                    </span>
-                    <span className="rounded-full border border-white/20 bg-white/10 px-2.5 py-0.5 font-semibold text-[#F8EDF1]">
-                      {spotlightEvent.availableSeats} seats left
-                    </span>
-                  </div>
-
-                  <div className="aspect-[16/10] overflow-hidden rounded-xl border border-white/15">
-                    <EventCoverImage
-                      category={spotlightEvent.category}
-                      name={spotlightEvent.name}
-                      className="h-full w-full"
-                    />
-                  </div>
-
-                  <div>
-                    <h2 className="font-display line-clamp-1 text-lg font-bold text-white">
-                      {spotlightEvent.name}
-                    </h2>
-                    <div className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-xs text-[#F8EDF1]/85">
-                      <span className="inline-flex items-center gap-1">
-                        <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
-                        {formatDateTime(spotlightEvent.eventDateTime)}
-                      </span>
-                      <span className="inline-flex items-center gap-1">
-                        <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
-                        {spotlightEvent.venue}
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center justify-between border-t border-white/15 pt-4">
-                    <div>
-                      <span className="block text-[11px] text-[#F8EDF1]/75">Ticket price</span>
-                      <span className="font-display text-lg font-extrabold text-white">
-                        {formatCurrency(spotlightEvent.ticketPrice)}
-                      </span>
-                    </div>
-                    <Link to={`/events/${spotlightEvent.id}`}>
-                      <span className="inline-flex items-center gap-1.5 rounded-xl bg-white px-4 py-2 text-xs font-bold text-[#701C35] transition-colors hover:bg-[#F8EDF1]">
-                        View Event
-                        <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                      </span>
-                    </Link>
-                  </div>
-                </div>
-              ) : (
-                <div className="space-y-4 py-4">
-                  <div className="aspect-video overflow-hidden rounded-xl border border-white/15">
-                    <EventCoverImage
-                      category="CONFERENCE"
-                      name="Incubyte Featured Experiences"
-                      className="h-full w-full"
-                    />
-                  </div>
-                  <p className="text-sm leading-relaxed text-[#F8EDF1]/90">
-                    Discover curated live events with transparent seat counts and transactional
-                    booking protection.
-                  </p>
-                </div>
-              )}
-            </div>
+            ) : (
+              <Link to="/register">
+                <Button variant="outline" size="lg">
+                  Get Started
+                </Button>
+              </Link>
+            )}
           </div>
         </div>
       </section>

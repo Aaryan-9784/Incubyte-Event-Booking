@@ -1,5 +1,4 @@
 import { Link } from 'react-router-dom';
-import { ShieldCheck, TicketCheck } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
 import { BrandLogo } from '../brand/BrandLogo';
 
@@ -18,16 +17,6 @@ export function Footer() {
               A modern, reliable event-ticketing platform built with transactional seat integrity,
               real-time capacity updates, and seamless booking management.
             </p>
-            <div className="mt-5 flex flex-wrap gap-3 text-xs font-medium text-[#F8EDF1]/90">
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3 py-1">
-                <TicketCheck className="h-3.5 w-3.5" aria-hidden="true" />
-                Zero-Oversell Seat Locking
-              </span>
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3 py-1">
-                <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
-                Verified Access Control
-              </span>
-            </div>
           </div>
 
           <div className="grid grid-cols-2 gap-8 sm:grid-cols-2 md:col-span-7 md:justify-items-end">
@@ -123,9 +112,8 @@ export function Footer() {
           </div>
         </div>
 
-        <div className="mt-10 flex flex-col items-center justify-between gap-3 border-t border-white/15 pt-6 text-xs text-[#F8EDF1]/70 sm:flex-row">
+        <div className="mt-10 flex items-center justify-center border-t border-white/15 pt-6 text-xs text-[#F8EDF1]/70">
           <p>&copy; {new Date().getFullYear()} Incubyte Event Booking. All rights reserved.</p>
-          <p>Engineered with Craftsmanship, SOLID Architecture &amp; TDD.</p>
         </div>
       </div>
     </footer>
