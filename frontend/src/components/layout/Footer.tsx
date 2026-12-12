@@ -112,7 +112,7 @@ export function Footer() {
           </div>
         </div>
 
-        <div className="mt-10 flex items-center justify-center border-t border-white/15 pt-6 text-xs text-[#F8EDF1]/70">
+        <div className="mt-10 flex flex-col items-center justify-between gap-3 border-t border-white/15 pt-6 text-xs text-[#F8EDF1]/70 sm:flex-row">
           <p>&copy; {new Date().getFullYear()} Incubyte Event Booking. All rights reserved.</p>
         </div>
       </div>

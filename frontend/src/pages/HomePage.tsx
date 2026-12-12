@@ -85,26 +85,26 @@ export function HomePage() {
   return (
     <div className="space-y-14 pb-8">
       {/* 1. HERO SECTION */}
-      <section className="animate-fade-up relative overflow-hidden rounded-3xl border border-[#EAE2E5] bg-white p-6 shadow-[0_14px_40px_-22px_rgba(112,28,53,0.18)] sm:p-10 lg:p-14">
+      <section className="animate-fade-up relative overflow-hidden rounded-3xl border border-[#EAE2E5] bg-white p-6 shadow-[0_14px_40px_-22px_rgba(112,28,53,0.18)] sm:p-10 lg:p-12">
         <div
           aria-hidden="true"
           className="pointer-events-none absolute -top-24 -right-24 h-72 w-72 rounded-full bg-[#F8EDF1] opacity-90 blur-2xl"
         />
 
-        <div className="relative mx-auto max-w-3xl space-y-6 text-center">
+        <div className="relative max-w-3xl space-y-6">
           <h1 className="font-display text-3xl leading-[1.12] font-extrabold tracking-tight text-[#241A1E] sm:text-5xl">
             Discover Experiences.
             <span className="block text-[#701C35]">Create Memories.</span>
           </h1>
 
-          <p className="mx-auto max-w-xl text-base leading-relaxed text-[#766A70] sm:text-lg">
+          <p className="max-w-xl text-base leading-relaxed text-[#766A70] sm:text-lg">
             Explore exciting events, discover new experiences, and book your next unforgettable
             moment with Incubyte.
           </p>
 
           <form
             onSubmit={handleHeroSearch}
-            className="mx-auto flex max-w-2xl flex-col gap-2 rounded-2xl border border-[#EAE2E5] bg-[#FCFAFB] p-2 text-left sm:flex-row sm:items-center"
+            className="flex flex-col gap-2 rounded-2xl border border-[#EAE2E5] bg-[#FCFAFB] p-2 sm:flex-row sm:items-center"
           >
             <label htmlFor="hero-event-search" className="sr-only">
               Search upcoming events
@@ -130,7 +130,7 @@ export function HomePage() {
             </Button>
           </form>
 
-          <div className="flex flex-wrap items-center justify-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             <Link to="/events">
               <Button variant="primary" size="lg">
                 Explore Events
