@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Calendar, MapPin, Ticket } from 'lucide-react';
+import { Calendar, Download, MapPin, Ticket } from 'lucide-react';
 import { EmptyState } from '../../components/common/EmptyState';
 import { ErrorState } from '../../components/common/ErrorState';
 import { LoadingState } from '../../components/common/LoadingState';
@@ -10,6 +10,7 @@ import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
 import { ConfirmationDialog } from '../../components/ui/ConfirmationDialog';
 import { Pagination } from '../../components/ui/Pagination';
+import { useAuth } from '../../hooks/useAuth';
 import { useCancelBookingMutation, useMyBookingsQuery } from '../../hooks/useBookings';
 import { useToast } from '../../hooks/useToast';
 import { getApiErrorMessage } from '../../services/api/apiClient';
@@ -20,10 +21,12 @@ import {
   formatDateTime,
   isEventStarted,
 } from '../../utils/format';
+import { downloadBookingReceiptPdf } from '../../utils/receiptPdf';
 
 type BookingFilter = 'ALL' | 'CONFIRMED' | 'CANCELLED';
 
 export function MyBookingsPage() {
+  const { user } = useAuth();
   const [page, setPage] = useState(1);
   const [statusFilter, setStatusFilter] = useState<BookingFilter>('ALL');
   const { data, isLoading, isError, error, refetch } = useMyBookingsQuery(page, 10);
@@ -234,22 +237,39 @@ export function MyBookingsPage() {
                       </span>
                     </div>
 
-                    {canCancel ? (
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        className="border-rose-200 text-rose-700 hover:border-rose-300 hover:bg-rose-50 hover:text-rose-800"
-                        onClick={() => {
-                          setBookingToCancel(booking);
-                        }}
-                      >
-                        Cancel Booking
-                      </Button>
-                    ) : isConfirmed && eventStarted ? (
-                      <span className="text-xs font-medium text-[#766A70]">
-                        Cancellation closed
-                      </span>
-                    ) : null}
+                    <div className="flex flex-wrap items-center gap-2">
+                      {isConfirmed && (
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => {
+                            downloadBookingReceiptPdf(booking, {
+                              name: user?.name,
+                              email: user?.email,
+                            });
+                          }}
+                        >
+                          <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                          Receipt PDF
+                        </Button>
+                      )}
+                      {canCancel ? (
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className="border-rose-200 text-rose-700 hover:border-rose-300 hover:bg-rose-50 hover:text-rose-800"
+                          onClick={() => {
+                            setBookingToCancel(booking);
+                          }}
+                        >
+                          Cancel Booking
+                        </Button>
+                      ) : isConfirmed && eventStarted ? (
+                        <span className="text-xs font-medium text-[#766A70]">
+                          Cancellation closed
+                        </span>
+                      ) : null}
+                    </div>
                   </div>
                 </div>
               </Card>

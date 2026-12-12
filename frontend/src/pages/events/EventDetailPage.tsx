@@ -34,6 +34,7 @@ import {
   isEventStarted,
 } from '../../utils/format';
 import { loadRazorpayCheckoutScript } from '../../utils/razorpay';
+import { downloadBookingReceiptPdf } from '../../utils/receiptPdf';
 
 export function EventDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -301,12 +302,26 @@ export function EventDetailPage() {
                 Total charged: <strong>{formatCurrency(confirmedBooking.totalPrice)}</strong> (
                 {confirmedBooking.tickets} ticket(s))
               </p>
-              <Link
-                to="/my-bookings"
-                className="mt-2.5 inline-block text-xs font-bold text-emerald-800 underline hover:text-emerald-950"
-              >
-                View in My Bookings →
-              </Link>
+              <div className="mt-3 flex flex-wrap items-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => {
+                    downloadBookingReceiptPdf(confirmedBooking, {
+                      name: user?.name,
+                      email: user?.email,
+                    });
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#701C35] px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-[#5A152A]"
+                >
+                  Download Receipt (PDF)
+                </button>
+                <Link
+                  to="/my-bookings"
+                  className="inline-block text-xs font-bold text-emerald-800 underline hover:text-emerald-950"
+                >
+                  View in My Bookings →
+                </Link>
+              </div>
             </div>
           )}
 

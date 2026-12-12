@@ -74,7 +74,10 @@ function buildDefaultDependencies(): Required<
     keyId: env.RAZORPAY_KEY_ID,
     keySecret: env.RAZORPAY_KEY_SECRET,
   });
-  const bookingService = new BookingService(bookingRepository, paymentGateway);
+  const bookingService = new BookingService(bookingRepository, paymentGateway, {
+    mailer,
+    userRepository,
+  });
 
   return {
     authController: new AuthController(authService),

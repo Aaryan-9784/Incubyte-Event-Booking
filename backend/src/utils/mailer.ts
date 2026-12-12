@@ -8,8 +8,23 @@ export interface PasswordResetEmailPayload {
   expiresMinutes?: number;
 }
 
+export interface BookingNotificationPayload {
+  to: string;
+  name?: string;
+  bookingId: string;
+  eventName: string;
+  venue: string;
+  eventDateTime: Date;
+  tickets: number;
+  totalPrice: string;
+  paymentProvider?: string;
+  razorpayPaymentId?: string | null;
+}
+
 export interface IMailer {
   sendPasswordResetEmail(payload: PasswordResetEmailPayload): Promise<void>;
+  sendBookingConfirmationEmail?(payload: BookingNotificationPayload): Promise<void>;
+  sendBookingCancellationEmail?(payload: BookingNotificationPayload): Promise<void>;
 }
 
 export interface NodemailerConfig {
@@ -105,6 +120,107 @@ export class NodemailerMailer implements IMailer {
       });
     }
   }
+
+  async sendBookingConfirmationEmail(payload: BookingNotificationPayload): Promise<void> {
+    const recipientName = escapeHtml(payload.name?.trim() || 'there');
+    const eventName = escapeHtml(payload.eventName);
+    const venue = escapeHtml(payload.venue);
+    const formattedDate = payload.eventDateTime.toLocaleString('en-IN', {
+      dateStyle: 'medium',
+      timeStyle: 'short',
+    });
+    const paymentNote = payload.razorpayPaymentId
+      ? `Razorpay (${escapeHtml(payload.razorpayPaymentId)})`
+      : 'Standard Reservation';
+
+    try {
+      await this.transporter.sendMail({
+        from: this.fromAddress,
+        to: payload.to,
+        subject: `Booking Confirmed: ${payload.eventName}`,
+        text: [
+          `Hi ${payload.name?.trim() || 'there'},`,
+          '',
+          `Your booking for ${payload.eventName} is confirmed!`,
+          `Booking ID: ${payload.bookingId}`,
+          `Venue: ${payload.venue}`,
+          `Date & Time: ${formattedDate}`,
+          `Tickets: ${String(payload.tickets)}`,
+          `Total Paid: INR ${payload.totalPrice}`,
+          `Payment: ${payload.razorpayPaymentId ? `Razorpay (${payload.razorpayPaymentId})` : 'Standard Reservation'}`,
+        ].join('\n'),
+        html: `
+          <div style="font-family: Inter, Arial, sans-serif; max-width: 560px; margin: 0 auto; background-color: #FFFFFF; border: 1px solid #EAE2E5; border-radius: 16px; overflow: hidden;">
+            <div style="background: linear-gradient(135deg, #701C35, #4A1024); padding: 24px 28px; color: #FFFFFF;">
+              <p style="margin: 0; font-size: 11px; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: #F8EDF1;">INCUBYTE EVENT BOOKING</p>
+              <h1 style="margin: 8px 0 0; font-size: 20px; font-weight: 700; color: #FFFFFF;">Booking Confirmed</h1>
+            </div>
+            <div style="padding: 28px; color: #241A1E;">
+              <p style="margin: 0 0 16px; font-size: 14px; line-height: 1.6;">
+                Hi ${recipientName}, your tickets for <strong>${eventName}</strong> are confirmed!
+              </p>
+              <div style="background-color: #F8EDF1; border: 1px solid #EAE2E5; border-radius: 12px; padding: 16px; font-size: 13px; line-height: 1.8;">
+                <div><strong>Venue:</strong> ${venue}</div>
+                <div><strong>Date &amp; Time:</strong> ${escapeHtml(formattedDate)}</div>
+                <div><strong>Tickets:</strong> ${String(payload.tickets)}</div>
+                <div><strong>Total Paid:</strong> INR ${escapeHtml(payload.totalPrice)}</div>
+                <div><strong>Payment:</strong> ${paymentNote}</div>
+                <div><strong>Booking Ref:</strong> ${escapeHtml(payload.bookingId)}</div>
+              </div>
+              <p style="margin: 18px 0 0; font-size: 12px; color: #766A70;">
+                You can download your PDF payment receipt anytime from the My Bookings page.
+              </p>
+            </div>
+          </div>
+        `,
+      });
+    } catch (error) {
+      logger.error('Failed to deliver booking confirmation email via Nodemailer SMTP', {
+        error: error instanceof Error ? error.message : 'Unknown SMTP error',
+        toDomain: payload.to.split('@')[1] ?? 'unknown',
+      });
+    }
+  }
+
+  async sendBookingCancellationEmail(payload: BookingNotificationPayload): Promise<void> {
+    const recipientName = escapeHtml(payload.name?.trim() || 'there');
+    const eventName = escapeHtml(payload.eventName);
+
+    try {
+      await this.transporter.sendMail({
+        from: this.fromAddress,
+        to: payload.to,
+        subject: `Booking Cancelled: ${payload.eventName}`,
+        text: [
+          `Hi ${payload.name?.trim() || 'there'},`,
+          '',
+          `Your booking (${payload.bookingId}) for ${payload.eventName} (${String(payload.tickets)} ticket(s)) has been cancelled.`,
+          'The reserved seats have been released back to the event pool.',
+        ].join('\n'),
+        html: `
+          <div style="font-family: Inter, Arial, sans-serif; max-width: 560px; margin: 0 auto; background-color: #FFFFFF; border: 1px solid #EAE2E5; border-radius: 16px; overflow: hidden;">
+            <div style="background: linear-gradient(135deg, #701C35, #4A1024); padding: 24px 28px; color: #FFFFFF;">
+              <p style="margin: 0; font-size: 11px; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: #F8EDF1;">INCUBYTE EVENT BOOKING</p>
+              <h1 style="margin: 8px 0 0; font-size: 20px; font-weight: 700; color: #FFFFFF;">Booking Cancelled</h1>
+            </div>
+            <div style="padding: 28px; color: #241A1E;">
+              <p style="margin: 0 0 14px; font-size: 14px; line-height: 1.6;">
+                Hi ${recipientName}, your booking for <strong>${eventName}</strong> (${String(payload.tickets)} ticket(s), INR ${escapeHtml(payload.totalPrice)}) has been cancelled.
+              </p>
+              <p style="margin: 0; font-size: 12px; color: #766A70;">
+                Booking Ref: ${escapeHtml(payload.bookingId)}
+              </p>
+            </div>
+          </div>
+        `,
+      });
+    } catch (error) {
+      logger.error('Failed to deliver booking cancellation email via Nodemailer SMTP', {
+        error: error instanceof Error ? error.message : 'Unknown SMTP error',
+        toDomain: payload.to.split('@')[1] ?? 'unknown',
+      });
+    }
+  }
 }
 
 export class LoggingMailer implements IMailer {
@@ -125,6 +241,26 @@ export class LoggingMailer implements IMailer {
         toDomain: payload.to.split('@')[1] ?? 'unknown',
       });
     }
+    await Promise.resolve();
+  }
+
+  async sendBookingConfirmationEmail(payload: BookingNotificationPayload): Promise<void> {
+    logger.info('Booking confirmation notification logged (SMTP not configured)', {
+      toDomain: payload.to.split('@')[1] ?? 'unknown',
+      bookingId: payload.bookingId,
+      eventName: payload.eventName,
+      tickets: payload.tickets,
+    });
+    await Promise.resolve();
+  }
+
+  async sendBookingCancellationEmail(payload: BookingNotificationPayload): Promise<void> {
+    logger.info('Booking cancellation notification logged (SMTP not configured)', {
+      toDomain: payload.to.split('@')[1] ?? 'unknown',
+      bookingId: payload.bookingId,
+      eventName: payload.eventName,
+      tickets: payload.tickets,
+    });
     await Promise.resolve();
   }
 }
