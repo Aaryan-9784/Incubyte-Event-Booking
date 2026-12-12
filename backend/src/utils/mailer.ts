@@ -102,7 +102,7 @@ export class NodemailerMailer implements IMailer {
   }
 
   async sendPasswordResetEmail(payload: PasswordResetEmailPayload): Promise<void> {
-    const minutes = payload.expiresMinutes ?? 15;
+    const minutes = payload.expiresMinutes ?? 5;
     const recipientName = escapeHtml(payload.name?.trim() || 'there');
     const safeUrl = escapeHtml(payload.resetUrl);
 
@@ -363,7 +363,7 @@ export class BrevoMailer implements IMailer {
   }
 
   async sendPasswordResetEmail(payload: PasswordResetEmailPayload): Promise<void> {
-    const minutes = payload.expiresMinutes ?? 15;
+    const minutes = payload.expiresMinutes ?? 5;
     const recipientName = escapeHtml(payload.name?.trim() || 'there');
     const safeUrl = escapeHtml(payload.resetUrl);
 
@@ -558,7 +558,7 @@ export class AppsScriptMailer implements IMailer {
   }
 
   async sendPasswordResetEmail(payload: PasswordResetEmailPayload): Promise<void> {
-    const minutes = payload.expiresMinutes ?? 15;
+    const minutes = payload.expiresMinutes ?? 5;
     const recipientName = escapeHtml(payload.name?.trim() || 'there');
     const safeUrl = escapeHtml(payload.resetUrl);
 

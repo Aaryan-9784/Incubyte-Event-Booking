@@ -61,7 +61,7 @@ export class AuthService {
     this.passwordResetRepository = resetOptions?.passwordResetRepository;
     this.mailer = resetOptions?.mailer;
     this.resetBaseUrl = (resetOptions?.resetBaseUrl ?? 'http://localhost:5173').replace(/\/+$/, '');
-    this.resetTokenTtlMinutes = resetOptions?.resetTokenTtlMinutes ?? 15;
+    this.resetTokenTtlMinutes = resetOptions?.resetTokenTtlMinutes ?? 5;
     this.includePreviewUrl = resetOptions?.includePreviewUrl ?? false;
   }
 

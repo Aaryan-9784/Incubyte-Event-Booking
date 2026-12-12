@@ -77,7 +77,7 @@ const envSchema = z.object({
     (v) => (typeof v === 'string' && v.trim() === '' ? undefined : v),
     z.string().trim().min(1).optional(),
   ),
-  RESET_TOKEN_TTL_MINUTES: z.coerce.number().int().min(1).max(120).default(15),
+  RESET_TOKEN_TTL_MINUTES: z.coerce.number().int().min(1).max(120).default(5),
   RAZORPAY_KEY_ID: z.preprocess(
     (v) => (typeof v === 'string' && v.trim() === '' ? undefined : v),
     z.string().trim().min(1).optional(),
