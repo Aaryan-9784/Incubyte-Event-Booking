@@ -59,6 +59,9 @@ export class NodemailerMailer implements IMailer {
         host: config.host,
         port: config.port,
         secure,
+        connectionTimeout: 8000,
+        greetingTimeout: 8000,
+        socketTimeout: 10000,
         auth: {
           user: config.user,
           pass: config.pass,
