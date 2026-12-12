@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
-import { Calendar, ChevronDown, Home, LogOut, Menu, ShieldCheck, Ticket, X } from 'lucide-react';
+import { ChevronDown, LogOut, Menu, ShieldCheck, Ticket, X } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
 import { useToast } from '../../hooks/useToast';
 import { BrandLogo } from '../brand/BrandLogo';
@@ -66,50 +66,53 @@ export function Navbar() {
   };
 
   const navLinkClass = ({ isActive }: { isActive: boolean }) =>
-    `inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-semibold transition-colors ${
+    `relative inline-flex items-center px-3.5 py-2 text-sm transition-colors ${
       isActive
-        ? 'bg-[#F8EDF1] text-[#701C35]'
-        : 'text-[#766A70] hover:bg-[#F8EDF1]/70 hover:text-[#701C35]'
+        ? 'font-semibold text-[#701C35] after:absolute after:inset-x-3 after:-bottom-[15px] after:h-0.5 after:rounded-full after:bg-[#701C35]'
+        : 'font-medium text-[#5E5358] hover:text-[#241A1E]'
+    }`;
+
+  const mobileNavLinkClass = ({ isActive }: { isActive: boolean }) =>
+    `flex items-center rounded-xl px-3.5 py-2.5 text-sm transition-colors ${
+      isActive
+        ? 'bg-[#F8EDF1] font-semibold text-[#701C35]'
+        : 'font-medium text-[#5E5358] hover:bg-[#F8EDF1]/60 hover:text-[#241A1E]'
     }`;
 
   return (
     <header
-      className={`sticky top-0 z-40 border-b bg-white/95 backdrop-blur-xs transition-shadow duration-200 ${
-        isScrolled ? 'border-[#EAE2E5] shadow-md' : 'border-[#EAE2E5] shadow-2xs'
+      className={`sticky top-0 z-40 border-b bg-white/90 backdrop-blur-md transition-shadow duration-200 ${
+        isScrolled ? 'border-[#EAE2E5] shadow-sm' : 'border-[#EAE2E5]/80'
       }`}
     >
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-6 px-4 sm:px-6 lg:px-8">
         <Link to="/" className="flex shrink-0 items-center transition-opacity hover:opacity-90">
           <BrandLogo variant="horizontal" theme="maroon" size="sm" />
         </Link>
 
         <nav
           aria-label="Primary navigation"
-          className="hidden items-center justify-center gap-1 md:flex"
+          className="hidden items-center justify-center gap-2 md:flex"
         >
           <NavLink to="/" end className={navLinkClass}>
-            <Home className="h-4 w-4" aria-hidden="true" />
             Home
           </NavLink>
           <NavLink to="/events" className={navLinkClass}>
-            <Calendar className="h-4 w-4" aria-hidden="true" />
             Explore Events
           </NavLink>
           {isAuthenticated && (
             <NavLink to="/my-bookings" className={navLinkClass}>
-              <Ticket className="h-4 w-4" aria-hidden="true" />
               My Bookings
             </NavLink>
           )}
           {isAdmin && (
             <NavLink to="/admin" className={navLinkClass}>
-              <ShieldCheck className="h-4 w-4" aria-hidden="true" />
-              Admin Dashboard
+              Admin
             </NavLink>
           )}
         </nav>
 
-        <div className="hidden shrink-0 items-center gap-2.5 md:flex">
+        <div className="hidden shrink-0 items-center gap-3 md:flex">
           {isAuthenticated && user ? (
             <div ref={profileMenuRef} className="relative">
               <button
@@ -120,19 +123,18 @@ export function Navbar() {
                 onClick={() => {
                   setProfileMenuOpen((prev) => !prev);
                 }}
-                className={`flex items-center gap-2.5 rounded-full border py-1.5 pl-2 pr-3 text-left transition-all ${
+                className={`flex items-center gap-2 rounded-full border py-1 pl-1.5 pr-3 text-left transition-all ${
                   profileMenuOpen
-                    ? 'border-[#701C35]/40 bg-[#F8EDF1]/80 ring-2 ring-[#701C35]/15'
-                    : 'border-[#EAE2E5] bg-[#FCFAFB] hover:border-[#701C35]/30 hover:bg-[#F8EDF1]/60'
+                    ? 'border-[#701C35]/35 bg-[#F8EDF1]/70 ring-2 ring-[#701C35]/10'
+                    : 'border-[#EAE2E5] bg-white hover:border-[#701C35]/30 hover:bg-[#FCFAFB]'
                 }`}
               >
                 <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#701C35] text-xs font-bold tracking-wide text-white">
                   {getUserInitials(user.name)}
                 </span>
-                <span className="max-w-[140px] truncate text-sm font-semibold text-[#241A1E]">
+                <span className="max-w-[140px] truncate text-sm font-medium text-[#241A1E]">
                   {user.name}
                 </span>
-                <Badge variant={user.role === 'ADMIN' ? 'primary' : 'neutral'}>{user.role}</Badge>
                 <ChevronDown
                   className={`h-4 w-4 text-[#766A70] transition-transform duration-200 ${
                     profileMenuOpen ? 'rotate-180 text-[#701C35]' : ''
@@ -145,14 +147,17 @@ export function Navbar() {
                 <div
                   role="menu"
                   aria-label="Profile options"
-                  className="animate-scale-in absolute right-0 z-50 mt-2 w-64 origin-top-right rounded-2xl border border-[#EAE2E5] bg-white p-2 shadow-lg ring-1 ring-black/5"
+                  className="animate-scale-in absolute right-0 z-50 mt-2 w-64 origin-top-right rounded-2xl border border-[#EAE2E5] bg-white p-2 shadow-xl ring-1 ring-black/5"
                 >
                   <div className="flex items-center gap-3 rounded-xl bg-[#FCFAFB] px-3 py-2.5">
                     <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#701C35] text-xs font-bold tracking-wide text-white">
                       {getUserInitials(user.name)}
                     </span>
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-semibold text-[#241A1E]">{user.name}</p>
+                      <div className="flex items-center gap-1.5">
+                        <p className="truncate text-sm font-semibold text-[#241A1E]">{user.name}</p>
+                        {isAdmin && <Badge variant="primary">ADMIN</Badge>}
+                      </div>
                       <p className="truncate text-xs text-[#766A70]">{user.email}</p>
                     </div>
                   </div>
@@ -237,45 +242,41 @@ export function Navbar() {
             <NavLink
               to="/"
               end
-              className={navLinkClass}
+              className={mobileNavLinkClass}
               onClick={() => {
                 setMobileMenuOpen(false);
               }}
             >
-              <Home className="h-4 w-4" aria-hidden="true" />
               Home
             </NavLink>
             <NavLink
               to="/events"
-              className={navLinkClass}
+              className={mobileNavLinkClass}
               onClick={() => {
                 setMobileMenuOpen(false);
               }}
             >
-              <Calendar className="h-4 w-4" aria-hidden="true" />
               Explore Events
             </NavLink>
             {isAuthenticated && (
               <NavLink
                 to="/my-bookings"
-                className={navLinkClass}
+                className={mobileNavLinkClass}
                 onClick={() => {
                   setMobileMenuOpen(false);
                 }}
               >
-                <Ticket className="h-4 w-4" aria-hidden="true" />
                 My Bookings
               </NavLink>
             )}
             {isAdmin && (
               <NavLink
                 to="/admin"
-                className={navLinkClass}
+                className={mobileNavLinkClass}
                 onClick={() => {
                   setMobileMenuOpen(false);
                 }}
               >
-                <ShieldCheck className="h-4 w-4" aria-hidden="true" />
                 Admin Dashboard
               </NavLink>
             )}
@@ -291,9 +292,7 @@ export function Navbar() {
                   <div className="min-w-0">
                     <div className="flex items-center gap-1.5">
                       <p className="truncate text-sm font-semibold text-[#241A1E]">{user.name}</p>
-                      <Badge variant={user.role === 'ADMIN' ? 'primary' : 'neutral'}>
-                        {user.role}
-                      </Badge>
+                      {isAdmin && <Badge variant="primary">ADMIN</Badge>}
                     </div>
                     <p className="truncate text-xs text-[#766A70]">{user.email}</p>
                   </div>
