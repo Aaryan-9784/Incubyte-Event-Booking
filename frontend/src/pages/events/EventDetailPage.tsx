@@ -5,6 +5,7 @@ import {
   Calendar,
   CheckCircle2,
   CreditCard,
+  Download,
   MapPin,
   ShieldCheck,
   Ticket,
@@ -280,47 +281,70 @@ export function EventDetailPage() {
           {confirmedBooking && (
             <div
               role="status"
-              className="mt-4 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900"
+              className="mt-4 overflow-hidden rounded-2xl border border-[#EAE2E5] bg-white shadow-sm"
             >
-              <div className="flex items-center gap-2 font-bold">
-                <CheckCircle2 className="h-4 w-4 text-emerald-700" aria-hidden="true" />
-                Booking Confirmed
+              <div className="flex items-center justify-between border-b border-[#EAE2E5] bg-[#F8EDF1] px-4 py-3">
+                <div className="flex items-center gap-2 font-bold text-[#701C35]">
+                  <CheckCircle2 className="h-4 w-4 text-emerald-600" aria-hidden="true" />
+                  <span className="text-sm">Booking Confirmed</span>
+                </div>
+                <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-bold tracking-wide text-emerald-800 uppercase">
+                  Confirmed
+                </span>
               </div>
-              <p className="mt-1.5 text-xs">
-                Reference:{' '}
-                <span className="font-mono font-semibold">{confirmedBooking.bookingId}</span>
-              </p>
-              {confirmedBooking.razorpayPaymentId && (
-                <p className="mt-1 text-xs">
-                  Razorpay Payment ID:{' '}
-                  <span className="font-mono font-semibold">
-                    {confirmedBooking.razorpayPaymentId}
+
+              <div className="space-y-2.5 p-4 text-xs">
+                <div className="flex items-center justify-between">
+                  <span className="text-[#766A70]">Receipt Ref</span>
+                  <span className="font-mono font-semibold text-[#241A1E]">
+                    #{confirmedBooking.bookingId.slice(0, 8).toUpperCase()}
                   </span>
-                </p>
-              )}
-              <p className="mt-1 text-xs">
-                Total charged: <strong>{formatCurrency(confirmedBooking.totalPrice)}</strong> (
-                {confirmedBooking.tickets} ticket(s))
-              </p>
-              <div className="mt-3 flex flex-wrap items-center gap-3">
-                <button
-                  type="button"
-                  onClick={() => {
-                    downloadBookingReceiptPdf(confirmedBooking, {
-                      name: user?.name,
-                      email: user?.email,
-                    });
-                  }}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#701C35] px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-[#5A152A]"
-                >
-                  Download Receipt (PDF)
-                </button>
-                <Link
-                  to="/my-bookings"
-                  className="inline-block text-xs font-bold text-emerald-800 underline hover:text-emerald-950"
-                >
-                  View in My Bookings →
-                </Link>
+                </div>
+                {confirmedBooking.razorpayPaymentId && (
+                  <div className="flex items-center justify-between">
+                    <span className="text-[#766A70]">Payment ID</span>
+                    <span className="font-mono font-medium text-[#241A1E]">
+                      {confirmedBooking.razorpayPaymentId}
+                    </span>
+                  </div>
+                )}
+                <div className="flex items-center justify-between">
+                  <span className="text-[#766A70]">Tickets</span>
+                  <span className="font-semibold text-[#241A1E]">
+                    {confirmedBooking.tickets}{' '}
+                    {confirmedBooking.tickets === 1 ? 'Ticket' : 'Tickets'}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between border-t border-[#EAE2E5] pt-2.5">
+                  <span className="font-semibold text-[#241A1E]">Total Paid</span>
+                  <span className="font-display text-base font-extrabold text-[#701C35]">
+                    {formatCurrency(confirmedBooking.totalPrice)}
+                  </span>
+                </div>
+
+                <div className="flex flex-col gap-2 pt-2">
+                  <Button
+                    type="button"
+                    variant="primary"
+                    size="sm"
+                    className="w-full"
+                    onClick={() => {
+                      downloadBookingReceiptPdf(confirmedBooking, {
+                        name: user?.name,
+                        email: user?.email,
+                      });
+                    }}
+                  >
+                    <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                    Download Receipt (PDF)
+                  </Button>
+                  <Link
+                    to="/my-bookings"
+                    className="inline-flex w-full items-center justify-center rounded-xl border border-[#EAE2E5] bg-[#FCFAFB] px-3 py-2 text-xs font-semibold text-[#241A1E] transition-colors hover:border-[#701C35]/30 hover:bg-[#F8EDF1] hover:text-[#701C35]"
+                  >
+                    View in My Bookings
+                  </Link>
+                </div>
               </div>
             </div>
           )}
