@@ -1,4 +1,5 @@
-import nodemailer, { Transporter } from 'nodemailer';
+import dns from 'node:dns';
+import nodemailer, { SendMailOptions, Transporter } from 'nodemailer';
 import { logger } from '../config/logger';
 
 export interface PasswordResetEmailPayload {
@@ -48,9 +49,11 @@ function escapeHtml(value: string): string {
 
 export class NodemailerMailer implements IMailer {
   private readonly transporter: Pick<Transporter, 'sendMail'>;
+  private readonly fallbackTransporter?: Pick<Transporter, 'sendMail'>;
   private readonly fromAddress: string;
 
   constructor(config: NodemailerConfig) {
+    dns.setDefaultResultOrder('ipv4first');
     const secure = config.secure ?? config.port === 465;
     this.fromAddress = config.fromAddress ?? `Incubyte Event Booking <${config.user}>`;
     this.transporter =
@@ -67,6 +70,35 @@ export class NodemailerMailer implements IMailer {
           pass: config.pass,
         },
       });
+
+    if (!config.transporter && config.port === 587 && !secure) {
+      this.fallbackTransporter = nodemailer.createTransport({
+        host: config.host,
+        port: 465,
+        secure: true,
+        connectionTimeout: 8000,
+        greetingTimeout: 8000,
+        socketTimeout: 10000,
+        auth: {
+          user: config.user,
+          pass: config.pass,
+        },
+      });
+    }
+  }
+
+  private async deliverMail(mailOptions: SendMailOptions): Promise<void> {
+    try {
+      await this.transporter.sendMail(mailOptions);
+    } catch (primaryError) {
+      if (!this.fallbackTransporter) {
+        throw primaryError;
+      }
+      logger.warn('Primary SMTP port 587 failed; retrying via SMTPS port 465', {
+        error: primaryError instanceof Error ? primaryError.message : 'Unknown SMTP error',
+      });
+      await this.fallbackTransporter.sendMail(mailOptions);
+    }
   }
 
   async sendPasswordResetEmail(payload: PasswordResetEmailPayload): Promise<void> {
@@ -75,7 +107,7 @@ export class NodemailerMailer implements IMailer {
     const safeUrl = escapeHtml(payload.resetUrl);
 
     try {
-      await this.transporter.sendMail({
+      await this.deliverMail({
         from: this.fromAddress,
         to: payload.to,
         subject: 'Reset your INCUBYTE Event Booking password',
@@ -137,7 +169,7 @@ export class NodemailerMailer implements IMailer {
       : 'Standard Reservation';
 
     try {
-      await this.transporter.sendMail({
+      await this.deliverMail({
         from: this.fromAddress,
         to: payload.to,
         subject: `Booking Confirmed: ${payload.eventName}`,
@@ -190,7 +222,7 @@ export class NodemailerMailer implements IMailer {
     const eventName = escapeHtml(payload.eventName);
 
     try {
-      await this.transporter.sendMail({
+      await this.deliverMail({
         from: this.fromAddress,
         to: payload.to,
         subject: `Booking Cancelled: ${payload.eventName}`,
