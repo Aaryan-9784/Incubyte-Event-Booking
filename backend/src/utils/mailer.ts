@@ -518,7 +518,7 @@ export class AppsScriptMailer implements IMailer {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({
-          secret: this.secret ?? '',
+          secret: this.secret?.trim() ?? '',
           to: input.to,
           subject: input.subject,
           text: input.text,
@@ -526,8 +526,25 @@ export class AppsScriptMailer implements IMailer {
         }),
       });
 
-      if (!response.ok) {
+      const responseText = await response.text().catch(() => '');
+      let parsedOk: boolean | undefined;
+      try {
+        const parsed = JSON.parse(responseText) as { ok?: unknown };
+        if (typeof parsed.ok === 'boolean') {
+          parsedOk = parsed.ok;
+        }
+      } catch {
+        // Non-JSON response from webhook
+      }
+
+      if (!response.ok || parsedOk === false) {
         logger.error('Failed to deliver email via Google Apps Script webhook', {
+          status: response.status,
+          ok: parsedOk ?? null,
+          toDomain: input.to.split('@')[1] ?? 'unknown',
+        });
+      } else {
+        logger.info('Email delivered via Google Apps Script webhook', {
           status: response.status,
           toDomain: input.to.split('@')[1] ?? 'unknown',
         });
