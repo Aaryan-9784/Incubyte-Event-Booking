@@ -22,7 +22,7 @@ import { AuthService } from './services/auth.service';
 import { BookingService } from './services/booking.service';
 import { EventService } from './services/event.service';
 import { JwtTokenService } from './utils/jwt';
-import { BrevoMailer, LoggingMailer, NodemailerMailer } from './utils/mailer';
+import { AppsScriptMailer, BrevoMailer, LoggingMailer, NodemailerMailer } from './utils/mailer';
 import { BcryptPasswordHasher } from './utils/password';
 import { RazorpayGateway } from './utils/razorpay';
 
@@ -48,26 +48,31 @@ function buildDefaultDependencies(): Required<
   const bookingRepository = new PrismaBookingRepository(prisma);
   const passwordHasher = new BcryptPasswordHasher(env.BCRYPT_SALT_ROUNDS);
   const tokenService = new JwtTokenService(env.JWT_SECRET, env.JWT_EXPIRES_IN);
-  const mailer = env.BREVO_API_KEY
-    ? new BrevoMailer({
-        apiKey: env.BREVO_API_KEY,
-        fromAddress:
-          env.EMAIL_FROM ??
-          (env.SMTP_USER
-            ? `Incubyte Event Booking <${env.SMTP_USER}>`
-            : 'Incubyte Event Booking <noreply@incubyte.example.com>'),
+  const mailer = env.EMAIL_WEBHOOK_URL
+    ? new AppsScriptMailer({
+        webhookUrl: env.EMAIL_WEBHOOK_URL,
+        secret: env.EMAIL_WEBHOOK_SECRET,
       })
-    : env.SMTP_HOST && env.SMTP_USER && env.SMTP_PASS
-      ? new NodemailerMailer({
-          host: env.SMTP_HOST,
-          port: env.SMTP_PORT,
-          secure:
-            env.SMTP_SECURE !== undefined ? env.SMTP_SECURE === 'true' : env.SMTP_PORT === 465,
-          user: env.SMTP_USER,
-          pass: env.SMTP_PASS,
-          fromAddress: env.EMAIL_FROM ?? `Incubyte Event Booking <${env.SMTP_USER}>`,
+    : env.BREVO_API_KEY
+      ? new BrevoMailer({
+          apiKey: env.BREVO_API_KEY,
+          fromAddress:
+            env.EMAIL_FROM ??
+            (env.SMTP_USER
+              ? `Incubyte Event Booking <${env.SMTP_USER}>`
+              : 'Incubyte Event Booking <noreply@incubyte.example.com>'),
         })
-      : new LoggingMailer(env.NODE_ENV !== 'production');
+      : env.SMTP_HOST && env.SMTP_USER && env.SMTP_PASS
+        ? new NodemailerMailer({
+            host: env.SMTP_HOST,
+            port: env.SMTP_PORT,
+            secure:
+              env.SMTP_SECURE !== undefined ? env.SMTP_SECURE === 'true' : env.SMTP_PORT === 465,
+            user: env.SMTP_USER,
+            pass: env.SMTP_PASS,
+            fromAddress: env.EMAIL_FROM ?? `Incubyte Event Booking <${env.SMTP_USER}>`,
+          })
+        : new LoggingMailer(env.NODE_ENV !== 'production');
   const resetBaseUrl = env.ALLOWED_ORIGINS[0] ?? 'http://localhost:5173';
 
   const authService = new AuthService(userRepository, passwordHasher, tokenService, {
