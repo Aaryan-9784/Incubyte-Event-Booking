@@ -105,11 +105,6 @@ export function Navbar() {
               My Bookings
             </NavLink>
           )}
-          {isAdmin && (
-            <NavLink to="/admin" className={navLinkClass}>
-              Admin
-            </NavLink>
-          )}
         </nav>
 
         <div className="hidden shrink-0 items-center gap-3 md:flex">
