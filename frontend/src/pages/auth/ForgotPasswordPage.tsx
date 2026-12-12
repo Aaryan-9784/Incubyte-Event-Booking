@@ -22,7 +22,7 @@ import { ForgotPasswordPayload } from '../../types/auth';
 const forgotHighlights = [
   {
     icon: <Clock className="h-4 w-4" aria-hidden="true" />,
-    title: '15-Minute Expiration Window',
+    title: '5-Minute Expiration Window',
     detail: 'Reset links expire automatically shortly after issuance for safety.',
   },
   {
@@ -112,7 +112,7 @@ export function ForgotPasswordPage() {
               <h2 className="font-bold">Check your email</h2>
               <p className="mt-1 text-xs leading-relaxed text-emerald-900">
                 If an account exists for that email address, a password reset link has been issued
-                with a 15-minute expiration.
+                with a 5-minute expiration.
               </p>
             </div>
           </div>

@@ -59,7 +59,7 @@ const architecturePillars = [
     icon: <MailCheck className="h-5 w-5" aria-hidden="true" />,
     title: 'Single-Use Password Recovery',
     description:
-      'Forgot-password recovery issues 15-minute SHA-256 hashed tokens delivered cleanly via Nodemailer SMTP.',
+      'Forgot-password recovery issues 5-minute SHA-256 hashed tokens delivered cleanly via HTTPS mail webhook & SMTP.',
   },
 ];
 
