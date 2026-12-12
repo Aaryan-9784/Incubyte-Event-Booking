@@ -65,6 +65,10 @@ const envSchema = z.object({
     (v) => (typeof v === 'string' && v.trim() === '' ? undefined : v),
     z.string().trim().min(1).optional(),
   ),
+  BREVO_API_KEY: z.preprocess(
+    (v) => (typeof v === 'string' && v.trim() === '' ? undefined : v),
+    z.string().trim().min(1).optional(),
+  ),
   RESET_TOKEN_TTL_MINUTES: z.coerce.number().int().min(1).max(120).default(15),
   RAZORPAY_KEY_ID: z.preprocess(
     (v) => (typeof v === 'string' && v.trim() === '' ? undefined : v),
